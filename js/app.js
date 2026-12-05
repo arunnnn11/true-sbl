@@ -13,7 +13,7 @@
   const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['snacks', 'Snacks'], ['dinner', 'Dinner']];
   const REGIONS = [['any', 'Any / mixed'], ['North Indian', 'North Indian'], ['South Indian', 'South Indian'], ['West Indian (Gujarati, Maharashtrian)', 'West Indian'], ['East Indian (Bengali, Odia, Bihari)', 'East Indian'], ['North-East Indian', 'North-East Indian']];
 
-  const APP_VERSION = '10 (5 Dec)';
+  const APP_VERSION = '11 (5 Dec)';
   const inClaude = !!(window.claude && typeof window.claude.use === 'function');
   let sampleFn = null, sampleLimits = null;
   let view = 'home';
@@ -31,11 +31,11 @@
 
   // ---------- icons ----------
   const IC = {
-    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
-    lift: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>',
-    cardio: '<circle cx="13" cy="4" r="2"/><path d="M8 21l3-6 3 2 1 4M6 12l3-3 4 1 3 3 3 1M11 15l2-5"/>',
-    fuel: '<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/>',
-    progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    home: '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5h-5v5H4z"/>',
+    lift: '<rect x="2.5" y="9.5" width="2.5" height="5" rx=".8"/><rect x="5" y="7" width="3" height="10" rx=".9"/><rect x="16" y="7" width="3" height="10" rx=".9"/><rect x="19" y="9.5" width="2.5" height="5" rx=".8"/><path d="M8 12h8"/>',
+    cardio: '<path d="M2.5 12.5h4l2-5 3.5 10 2.5-6.5 1.5 1.5h5.5"/>',
+    fuel: '<path d="M3.5 12.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 3.5c-1 1.5 1 2.5 0 4.5M13 3.5c-1 1.5 1 2.5 0 4.5"/><path d="M8 21h8"/>',
+    progress: '<path d="M3.5 19.5h17"/><path d="M5 15.5l4.5-4.5 3.5 3 6.5-7"/><path d="M15.5 7h4v4"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     play: '<path d="M7 4l13 8-13 8z"/>',
     pause: '<path d="M7 4v16M17 4v16"/>',
@@ -276,8 +276,8 @@
     const pct = target > 0 ? Math.min(1, value / target) : 0;
     const over = target > 0 && value > target;
     const C = 2 * Math.PI * 52;
-    return '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--field)" stroke-width="14"/>' +
-      (pct > 0 ? '<circle cx="60" cy="60" r="52" fill="none" stroke="' + (over ? 'var(--accent)' : 'var(--steel)') + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '"/>' : '') + '</svg>';
+    return '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="8"/>' +
+      (pct > 0 ? '<circle cx="60" cy="60" r="52" fill="none" stroke="' + (over ? 'var(--danger)' : 'var(--accent)') + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '"/>' : '') + '</svg>';
   }
   function renderHome() {
     const s = S();
@@ -1171,7 +1171,7 @@
   function importData() {
     openModal(head('Import') + '<p class="small muted">Paste a True SBL export. This replaces everything currently saved.</p><textarea id="im-json" style="min-height:200px;font-size:13px" placeholder="{ ... }"></textarea>' +
       (inClaude ? '' : '<input type="file" id="im-file" accept="application/json,.json" style="margin-top:8px">') +
-      '<p class="small" id="im-err" style="color:var(--accent)"></p><div class="row end"><button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" data-act="do-import">Import</button></div>', { label: 'Import data', noFocus: true });
+      '<p class="small" id="im-err" style="color:var(--danger)"></p><div class="row end"><button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" data-act="do-import">Import</button></div>', { label: 'Import data', noFocus: true });
   }
 
   // ---------- timers ----------
