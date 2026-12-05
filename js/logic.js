@@ -455,6 +455,19 @@
   // Kept for older callers: rank by bench using kg ladder.
   function rankFor(e1rmKg) { return benchRank(num(e1rmKg), 'kg'); }
 
+  // The next set to do in an active workout: first unticked set, in exercise order.
+  // Returns { exIndex, exUid, setId, setNo, setCount, set } or null when everything is ticked.
+  function nextSet(active) {
+    if (!active || !Array.isArray(active.exercises)) return null;
+    for (let i = 0; i < active.exercises.length; i++) {
+      const ex = active.exercises[i];
+      const sets = ex.sets || [];
+      const j = sets.findIndex((x) => !x.done);
+      if (j >= 0) return { exIndex: i, exUid: ex.uid, exId: ex.exId, setId: sets[j].id, setNo: j + 1, setCount: sets.length, set: sets[j] };
+    }
+    return null;
+  }
+
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -469,7 +482,7 @@
     dateKey, monthKey, parseDateKey, startOfDay, startOfWeek, addDays, streakDays, weeklyBuckets,
     CARDIO_TYPES, cardioType, cardioMet, cardioCalories, paceSec, fmtPace,
     macroKcal, scaleItem, sumItems, dayTotals, bmr, targets, ACTIVITY,
-    extractJson, normalizeAI, BENCH_IDS, BENCH_RANKS, benchBest, benchRank, rankFor, escapeHtml
+    extractJson, normalizeAI, BENCH_IDS, BENCH_RANKS, benchBest, benchRank, rankFor, nextSet, escapeHtml
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TSL = api;

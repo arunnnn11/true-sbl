@@ -104,7 +104,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
   }
-  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
+  function buzz(ms) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
   let audioCtx = null;
   function beep() {
     try {
@@ -416,6 +416,87 @@
     const ex = a.exercises.find((e) => e.uid === exUid);
     const st = ex ? ex.sets.find((x) => x.id === setId) : null;
     return { ex, st };
+  }
+
+  // Tick or untick a set. onlyTick: never untick (used by the lock-screen card).
+  function toggleSet(exUid, setId, onlyTick) {
+    const { ex, st } = findSet(exUid, setId); if (!st) return false;
+    if (st.done && onlyTick) return false;
+    if (!st.done) {
+      if (st.reps === '' || st.reps == null) {
+        const fallback = T.num(st.prevReps, 0);
+        if (fallback > 0) st.reps = fallback;
+        else { toast('Enter reps first.'); return false; }
+      }
+      if (T.num(st.reps) <= 0) { toast('Reps must be above 0.'); return false; }
+      if (st.weight === '') st.weight = 0;
+    }
+    const nowDone = !st.done;
+    store.commit(() => { st.done = nowDone; });
+    refreshExercise(ex.uid);
+    if (nowDone) {
+      const rest = st.type === 'warmup' ? Math.min(60, ex.restSec) : ex.restSec;
+      if (rest > 0) { startRest(rest); refreshActiveHead(); }
+      buzz(30);
+    }
+    return true;
+  }
+
+  // ---------- lock-screen workout card (system notification) ----------
+  const LOCK_KEY = 'truesbl:lockcard';
+  const LOCK_TAG = 'truesbl-workout';
+  const lockSupported = () => !inClaude && 'Notification' in window && 'serviceWorker' in navigator && window.top === window;
+  const lockOn = () => { try { return lockSupported() && localStorage.getItem(LOCK_KEY) === '1' && Notification.permission === 'granted'; } catch (e) { return false; } };
+  let lockLast = 0;
+  function lockCardContent() {
+    const a = S().active; if (!a) return null;
+    const now = Date.now();
+    const mins = Math.floor(T.elapsedMs(a.clock, now) / 60000);
+    const paused = T.isPaused(a.clock);
+    const n = T.nextSet(a);
+    const title = (paused ? 'Paused' : 'Workout') + ' \u00b7 ' + mins + ' min';
+    if (!n) return { title, body: 'Every set is ticked. Open the app and hit Finish.', data: null };
+    const e = exById(n.exId);
+    const st = n.set;
+    const reps = st.reps !== '' && st.reps != null ? st.reps : (st.prevReps || '');
+    const load = (st.weight !== '' && st.weight != null ? wLabel(st.weight) : '- ' + unit()) + ' x ' + (reps === '' ? '?' : reps) + ' reps';
+    return { title, body: e.name + '\nSet ' + n.setNo + ' of ' + n.setCount + (st.type === 'warmup' ? ' (warm-up)' : '') + '\n' + load, data: { exUid: n.exUid, setId: n.setId, canTick: reps !== '' && T.num(reps) > 0 } };
+  }
+  async function showLockCard() {
+    if (!lockOn() || !S().active) return false;
+    const c = lockCardContent(); if (!c) return false;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const opts = { tag: LOCK_TAG, body: c.body, icon: 'icon-512.png', badge: 'icon-512.png', silent: true, renotify: false, timestamp: S().active.clock.startedAt, data: c.data || {} };
+      if (c.data && c.data.canTick && (Notification.maxActions || 0) > 0) opts.actions = [{ action: 'tick', title: 'Done set \u2713' }];
+      await reg.showNotification(c.title, opts);
+      lockLast = Date.now();
+      return true;
+    } catch (e) { return false; }
+  }
+  async function hideLockCard() {
+    if (!lockSupported()) return;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) return;
+      (await reg.getNotifications({ tag: LOCK_TAG })).forEach((n) => n.close());
+    } catch (e) { /* ignore */ }
+  }
+  function lockTickFromCard(d) {
+    if (!d || !S().active) return;
+    if (toggleSet(d.exUid, d.setId, true)) toast('Set ticked from your lock screen.');
+    if (document.hidden) showLockCard(); else hideLockCard();
+  }
+  async function toggleLockCard() {
+    if (!lockSupported()) { toast('This needs the installed app (Add to Home Screen), not a browser tab inside Claude.'); return; }
+    let on = false; try { on = localStorage.getItem(LOCK_KEY) === '1'; } catch (e) { /* ignore */ }
+    if (on) { try { localStorage.removeItem(LOCK_KEY); } catch (e) { /* ignore */ } hideLockCard(); toast('Lock-screen card off.'); openSettings(); return; }
+    let perm = Notification.permission;
+    if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
+    if (perm !== 'granted') { toast('Notifications are blocked. Allow them for True SBL in your phone settings.'); return; }
+    try { localStorage.setItem(LOCK_KEY, '1'); } catch (e) { /* ignore */ }
+    toast('Lock-screen card on. It shows up when you leave the app mid-workout.');
+    openSettings();
   }
 
   function pauseWorkout() {
@@ -957,6 +1038,7 @@
       '<div class="grid2" style="margin-top:12px"><label class="f">Body weight (' + esc(s.unit) + ')<input type="number" id="st-bw" inputmode="decimal" min="20" step="any" value="' + esc(wDisp(s.bodyKg)) + '"></label>' +
       '<label class="f">Default rest (s)<input type="number" id="st-rest" inputmode="numeric" min="0" max="900" step="15" value="' + esc(s.restSec) + '"></label></div>' +
       '<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" id="st-sbl"' + (s.sblOnly ? ' checked' : '') + '> Show only the SBL set in the exercise picker by default</label></section>' +
+      lockSection() +
       '<section class="card"><h3>Nutrition targets</h3><div class="grid4" style="margin-top:10px"><label class="f">kcal<input type="number" id="tg-kcal" min="0" value="' + esc(tg.kcal) + '"></label><label class="f">Protein g<input type="number" id="tg-p" min="0" value="' + esc(tg.protein) + '"></label><label class="f">Carbs g<input type="number" id="tg-c" min="0" value="' + esc(tg.carbs) + '"></label><label class="f">Fat g<input type="number" id="tg-f" min="0" value="' + esc(tg.fat) + '"></label></div>' +
       '<details style="margin-top:10px"><summary>Calculate from my stats</summary><div class="grid3" style="margin-top:8px"><label class="f">Sex<select id="pf-sex"><option value="male">Male</option><option value="female">Female</option></select></label><label class="f">Age<input type="number" id="pf-age" min="10" max="100" value="' + esc(p.age) + '"></label><label class="f">Height cm<input type="number" id="pf-cm" min="100" max="250" value="' + esc(p.cm) + '"></label></div>' +
       '<div class="grid2" style="margin-top:8px"><label class="f">Activity<select id="pf-act"><option value="sedentary">Desk job, no training</option><option value="light">Light (1-2 sessions)</option><option value="moderate">Moderate (3-4 sessions)</option><option value="active">Active (5-6 sessions)</option><option value="athlete">Athlete (2x a day)</option></select></label>' +
@@ -969,6 +1051,13 @@
       '<section class="card"><h3>Your data</h3><p class="small muted">' + esc(statusText) + '</p><div class="row"><button class="btn sm" data-act="export">Export</button><button class="btn sm" data-act="import">Import</button><button class="btn sm" data-act="restore-routines">Restore SBL routines</button><button class="btn sm danger" data-act="reset-all">Reset everything</button></div></section>' +
       '<div class="row end" style="margin-top:14px"><button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" data-act="save-settings">Save settings</button></div>', { label: 'Settings', noFocus: true });
     $('#pf-sex').value = p.sex; $('#pf-act').value = p.activity; $('#pf-goal').value = p.goal;
+  }
+  function lockSection() {
+    let on = false; try { on = localStorage.getItem(LOCK_KEY) === '1'; } catch (e) { /* ignore */ }
+    const perm = lockSupported() ? Notification.permission : 'unsupported';
+    const state = !lockSupported() ? 'Works in the installed app only (Add to Home Screen).' : perm === 'denied' ? 'Notifications are blocked for True SBL. Allow them in your phone settings.' : on && perm === 'granted' ? 'On. Leave the app mid-workout and your current set shows on the lock screen.' : 'Off.';
+    return '<section class="card"><h3>Lock-screen workout card</h3><p class="small muted">Shows the exercise, set X of Y and weight x reps as a notification while you train. On Android you can tick the set right from it.</p>' +
+      '<div class="row between"><span class="small" id="lock-state">' + esc(state) + '</span><button class="btn sm' + (on && perm === 'granted' ? '' : ' steel') + '" data-act="lockcard-toggle"' + (lockSupported() ? '' : ' disabled') + '>' + (on && perm === 'granted' ? 'Turn off' : 'Turn on') + '</button></div></section>';
   }
   function readProfile() {
     return { sex: $('#pf-sex').value, age: T.num($('#pf-age').value, 22), cm: T.num($('#pf-cm').value, 175), activity: $('#pf-act').value, goal: $('#pf-goal').value };
@@ -1011,6 +1100,10 @@
   function tick() {
     const now = Date.now();
     const s = S();
+    if (lockLast) {
+      if (!s.active) { lockLast = 0; hideLockCard(); }
+      else if (document.hidden && now - lockLast > 60000) showLockCard();
+    }
     if (s.active) {
       const ms = T.elapsedMs(s.active.clock, now);
       $$('[data-clock="workout"]').forEach((el) => { const t = el.closest('.wk-stats') ? fmtLive(ms) : T.fmtClock(ms); if (el.textContent !== t) el.textContent = t; });
@@ -1055,6 +1148,7 @@
     'close-modal': () => closeModal(),
     'modal-backdrop': (el, ev) => { if (ev.target === el) closeModal(); },
     'open-settings': () => openSettings(),
+    'lockcard-toggle': () => toggleLockCard(),
     'start-empty': () => startWorkout(null),
     'start-routine': (el) => { const r = S().routines.find((x) => x.id === el.dataset.id); if (r) startWorkout(r); },
     'pause-workout': () => pauseWorkout(),
@@ -1074,26 +1168,7 @@
       tick();
     },
     'rest-skip': () => { if (modalOpen()) closeModal(); store.commit((s) => { if (s.active) s.active.rest = null; }); refreshActiveHead(); },
-    'set-done': (el) => {
-      const { ex, st } = findSet(el.dataset.ex, el.dataset.set); if (!st) return;
-      if (!st.done) {
-        if (st.reps === '' || st.reps == null) {
-          const fallback = T.num(st.prevReps, 0);
-          if (fallback > 0) st.reps = fallback;
-          else { toast('Enter reps first.'); return; }
-        }
-        if (T.num(st.reps) <= 0) { toast('Reps must be above 0.'); return; }
-        if (st.weight === '') st.weight = 0;
-      }
-      const nowDone = !st.done;
-      store.commit(() => { st.done = nowDone; });
-      refreshExercise(ex.uid);
-      if (nowDone) {
-        const rest = st.type === 'warmup' ? Math.min(60, ex.restSec) : ex.restSec;
-        if (rest > 0) { startRest(rest); refreshActiveHead(); }
-        buzz(30);
-      }
-    },
+    'set-done': (el) => { toggleSet(el.dataset.ex, el.dataset.set); },
     'set-type': (el) => {
       if (modalOpen()) closeModal();
       const { ex, st } = findSet(el.dataset.ex, el.dataset.set); if (!st) return;
@@ -1520,7 +1595,24 @@
   window.addEventListener('offline', showNet);
   window.addEventListener('hashchange', () => { if (modalOpen()) closeModal(); route(); });
   setInterval(tick, 250);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { tick(); hideLockCard(); }
+    else if (S().active) showLockCard();
+  });
+  window.addEventListener('pagehide', () => { if (S().active) showLockCard(); });
+  if (lockSupported()) {
+    navigator.serviceWorker.addEventListener('message', (ev) => {
+      const m = ev.data || {};
+      if (m.type === 'tsl-tick') lockTickFromCard(m.data);
+    });
+    // Opened from the card's tick button while the app was closed.
+    const q = new URLSearchParams(location.search);
+    if (q.get('tick')) {
+      const [exUid, setId] = q.get('tick').split('~');
+      history.replaceState(null, '', location.pathname + (location.hash || '#home'));
+      setTimeout(() => lockTickFromCard({ exUid, setId }), 0);
+    }
+  }
   route();
 
   async function connectClaude() {
@@ -1552,5 +1644,5 @@
   }
 
   // Test hook (used by the automated test suite only).
-  window.__TSL_TEST__ = { store, actions, ui, render, setSample: (fn, limits) => { sampleFn = fn; sampleLimits = limits; } };
+  window.__TSL_TEST__ = { store, actions, ui, render, showLockCard, hideLockCard, lockCardContent, lockTickFromCard, setSample: (fn, limits) => { sampleFn = fn; sampleLimits = limits; } };
 })();

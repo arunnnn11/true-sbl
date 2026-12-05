@@ -708,3 +708,53 @@ test('bench press drives the rank: bench day, rank up, bench PR, ladder', async 
   await ctx.close();
   assert.deepEqual(errors, []);
 });
+
+test('lock-screen workout card: shows the current set, ticks from the card, clears on finish', async () => {
+  const { ctx, page, errors } = await newPage({ hash: '#lift' });
+  await ctx.grantPermissions(['notifications'], { origin: 'http://127.0.0.1:' + PORT });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.click('[data-act="open-settings"]');
+  assert.match(await text(page, '.modal'), /Lock-screen workout card/);
+  await page.click('[data-act="lockcard-toggle"]');
+  await page.waitForFunction(() => /Turn off/.test(document.querySelector('[data-act="lockcard-toggle"]').innerText));
+  await page.click('[data-act="close-modal"]');
+  await page.click('[data-act="start-routine"][data-id="sbl-upper-a"]');
+  const card = page.locator('.ex-card').first();
+  await card.locator('input[data-sf="weight"]').first().fill('45');
+  await card.locator('input[data-sf="reps"]').first().fill('7');
+  const c = await page.evaluate(() => window.__TSL_TEST__.lockCardContent());
+  assert.match(c.title, /^Workout · 0 min$/);
+  assert.match(c.body, /Machine Chest Press\nSet 1 of 3\n45 kg x 7 reps/);
+  assert.equal(c.data.canTick, true);
+  assert.equal(await page.evaluate(() => window.__TSL_TEST__.showLockCard()), true);
+  const shown = await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications({ tag: 'truesbl-workout' })).map((n) => n.title + '|' + n.body));
+  assert.equal(shown.length, 1);
+  assert.match(shown[0], /Set 1 of 3/);
+  // the real service worker click handler: "Done set" posts to the open app instead of opening a new window
+  const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
+  await sw.evaluate(async () => {
+    const [n] = await self.registration.getNotifications({ tag: 'truesbl-workout' });
+    const ev = new NotificationEvent('notificationclick', { notification: n, action: 'tick' });
+    Object.defineProperty(ev, 'waitUntil', { value: (p) => p });
+    self.dispatchEvent(ev);
+  });
+  await page.waitForFunction(() => document.querySelectorAll('.ex-card')[0].querySelectorAll('tr.done').length === 1 && /ticked from your lock screen/.test(document.getElementById('toast').innerText));
+  const c2 = await page.evaluate(() => window.__TSL_TEST__.lockCardContent());
+  assert.match(c2.body, /Set 2 of 3/);
+  // ticking the same set twice from a stale card does not untick it
+  await page.evaluate((d) => window.__TSL_TEST__.lockTickFromCard(d), c.data);
+  assert.equal(await card.locator('tr.done').count(), 1);
+  // opened cold from the card: ?tick= is applied once and stripped from the URL
+  const st2 = await page.evaluate(() => window.__TSL_TEST__.lockCardContent().data);
+  await card.locator('input[data-sf="reps"]').nth(1).fill('6');
+  await page.goto(URL0 + '?tick=' + encodeURIComponent(st2.exUid + '~' + st2.setId) + '#lift');
+  await page.waitForFunction(() => document.querySelectorAll('.ex-card')[0].querySelectorAll('tr.done').length === 2);
+  assert.equal(new URL(page.url()).search, '');
+  // discard clears the card
+  await page.evaluate(() => window.__TSL_TEST__.showLockCard());
+  await page.click('[data-act="discard-workout"]');
+  await confirmOk(page);
+  await page.waitForFunction(async () => (await (await navigator.serviceWorker.ready).getNotifications({ tag: 'truesbl-workout' })).length === 0, null, { timeout: 3000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

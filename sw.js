@@ -1,5 +1,5 @@
 /* True SBL offline cache for the standalone PWA. */
-const CACHE = 'truesbl-v4';
+const CACHE = 'truesbl-v5';
 const SHELL = ['./', 'index.html', 'styles.css', 'manifest.json', 'icon.svg', 'icon-512.png', 'js/logic.js', 'js/data.js', 'js/ai.js', 'js/store.js', 'js/app.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -24,4 +24,21 @@ self.addEventListener('fetch', (e) => {
       return res;
     })));
   }
+});
+
+// Lock-screen workout card: tap opens the app, "Done set" ticks the current set.
+self.addEventListener('notificationclick', (e) => {
+  const n = e.notification;
+  const d = n.data || {};
+  n.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const base = new URL('./', self.registration.scope).href;
+    if (e.action === 'tick' && d.exUid && d.setId) {
+      if (list.length) { list.forEach((c) => c.postMessage({ type: 'tsl-tick', data: { exUid: d.exUid, setId: d.setId } })); return; }
+      return self.clients.openWindow(base + 'index.html?tick=' + encodeURIComponent(d.exUid + '~' + d.setId) + '#lift');
+    }
+    const c = list[0];
+    if (c) return c.focus().catch(() => null);
+    return self.clients.openWindow(base + 'index.html#lift');
+  }));
 });

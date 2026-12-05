@@ -253,3 +253,15 @@ test('AI prompt covers Indian cuisine specifics and video handling', () => {
   assert.deepEqual(AI.frameTimes(NaN, 4), [0]);
   assert.equal(AI.MODEL, 'claude-opus-5-5');
 });
+
+test('nextSet finds the first unticked set for the lock-screen card', () => {
+  assert.equal(T.nextSet(null), null);
+  const a = { exercises: [
+    { uid: 'e1', exId: 'x', sets: [{ id: 's1', done: true }, { id: 's2', done: true }] },
+    { uid: 'e2', exId: 'y', sets: [{ id: 's3', done: true }, { id: 's4', done: false }, { id: 's5', done: false }] }
+  ] };
+  const n = T.nextSet(a);
+  assert.equal(n.exUid, 'e2'); assert.equal(n.setId, 's4'); assert.equal(n.setNo, 2); assert.equal(n.setCount, 3); assert.equal(n.exIndex, 1);
+  a.exercises[1].sets.forEach((x) => { x.done = true; });
+  assert.equal(T.nextSet(a), null);
+});
