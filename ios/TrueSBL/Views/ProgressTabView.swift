@@ -34,9 +34,9 @@ struct BenchLadder: View {
                 let at = r.unit == .lb ? t.lb : t.kg
                 HStack(alignment: .top, spacing: 10) {
                     Text(i == 0 ? "start" : "\(Int(at)) \(r.unit.rawValue)")
-                        .font(.caption.weight(.bold)).fontWidth(.condensed).foregroundStyle(.white)
+                        .font(.caption.weight(.bold)).foregroundStyle(i <= r.index ? Color.accentInk : Color.iron)
                         .frame(width: 64).padding(.vertical, 3)
-                        .background(Capsule().fill(i <= r.index ? Color.plate : Color.steel.opacity(0.6)))
+                        .background(Capsule().fill(i <= r.index ? Color.plate : Color.field))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(t.name + (i == r.index ? " (you)" : "")).font(.subheadline.weight(.bold))
                         Text(t.line).font(.caption).foregroundStyle(Color.muted)
@@ -57,7 +57,7 @@ struct HistorySection: View {
         let weeks = Logic.weeklyVolume(s.workouts, weeks: 8)
         VStack(alignment: .leading, spacing: 14) {
             Card {
-                Text("Bench press rank").font(.title3.weight(.bold)).fontWidth(.condensed)
+                Text("Bench press rank").font(.title3.weight(.bold)).fontDesign(.serif)
                 BenchLede()
                 if let d = b.date {
                     Text("Best set: \(store.w(b.weight)) x \(b.reps) on \(d.formatted(date: .abbreviated, time: .omitted)). Ranks use estimated 1RM from Barbell or Paused Bench Press sets of 12 reps or fewer.")
@@ -81,7 +81,7 @@ struct HistorySection: View {
                 .tint(.iron)
             }
             Card {
-                Text("Weekly volume").font(.title3.weight(.bold)).fontWidth(.condensed)
+                Text("Weekly volume").font(.title3.weight(.bold)).fontDesign(.serif)
                 Chart(weeks, id: \.0) { w in
                     BarMark(x: .value("Week", w.0, unit: .weekOfYear), y: .value("Volume", Logic.toDisplayWeight(w.1, store.unit)))
                         .foregroundStyle(Color.steel)
@@ -111,6 +111,17 @@ struct RanksSection: View {
             return (id, Logic.exerciseRank(ex, bestValue: best, unit: store.unit), best)
         }.sorted { $0.1.index > $1.1.index }
         VStack(alignment: .leading, spacing: 10) {
+            ZStack(alignment: .bottomLeading) {
+                Image("RankMountain").resizable().scaledToFill().frame(height: 220).clipped()
+                LinearGradient(colors: [.clear, Color.chalk], startPoint: .center, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("The climb").font(.title2.weight(.semibold)).fontDesign(.serif)
+                    Text("Sub5 at the trailhead, True Adam at the castle. You are \(store.benchRank.name) on bench.").font(.caption).foregroundStyle(Color.muted)
+                }
+                .padding(14)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line, lineWidth: 0.75))
             Text("Every lift gets the same eight tiers. Its ladder is the bench ladder scaled to how heavy that lift usually is. Weighted dips and pull-ups count body weight plus load; bodyweight moves rank on reps.")
                 .font(.caption).foregroundStyle(Color.muted)
             if ranked.isEmpty {
@@ -199,7 +210,7 @@ struct BodyWeightSection: View {
         let sorted = s.weights.sorted { $0.t < $1.t }
         VStack(alignment: .leading, spacing: 14) {
             Card {
-                Text("Log body weight").font(.title3.weight(.bold)).fontWidth(.condensed)
+                Text("Log body weight").font(.title3.weight(.bold)).fontDesign(.serif)
                 HStack {
                     NumberField(placeholder: Logic.fmt(Logic.toDisplayWeight(s.settings.bodyKg, store.unit), 1), value: $value)
                         .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Color.field))
@@ -212,7 +223,7 @@ struct BodyWeightSection: View {
                         value = nil
                         store.say("Weight logged.")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle())
                 }
                 if sorted.count > 1 {
                     Chart(sorted) { w in

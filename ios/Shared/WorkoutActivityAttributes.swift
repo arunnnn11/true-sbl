@@ -23,6 +23,9 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var setsDone: Int
         var setsTotal: Int
         var allDone: Bool
+        /// Theme accent and the text colour that sits on it (the widget cannot read the app's settings).
+        var accentHex: UInt32
+        var accentInkHex: UInt32
     }
 
     var workoutName: String

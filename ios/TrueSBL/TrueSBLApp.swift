@@ -4,13 +4,17 @@ import SwiftUI
 struct TrueSBLApp: App {
     @StateObject private var store = AppStore.shared
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(AppTheme.storageKey) private var theme = AppTheme.mono.rawValue
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(store)
                 .tint(.plate)
+                .preferredColorScheme(.dark)
+                .id(theme)   // rebuild every view so the new palette applies everywhere
                 .onAppear { store.syncLiveActivity() }
+                .onChange(of: theme) { _ in store.syncLiveActivity() }
         }
         .onChange(of: scenePhase) { phase in
             if phase != .active { store.saveNow() }
@@ -43,9 +47,10 @@ struct RootView: View {
             if let t = store.toast {
                 Text(t)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.iron)
                     .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(Capsule().fill(Color.black.opacity(0.85)))
+                    .background(Capsule().fill(Color.card))
+                    .overlay(Capsule().stroke(Color.line))
                     .padding(.top, 8)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .onTapGesture { store.toast = nil }

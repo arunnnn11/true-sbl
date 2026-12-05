@@ -34,14 +34,14 @@ struct HomeView: View {
                             Spacer()
                             TimelineView(.periodic(from: .now, by: 1)) { _ in Text(Logic.clockText(a.clock.elapsed())).monospacedDigit() }
                         }
-                        .font(.headline).foregroundStyle(.white).padding(14)
+                        .font(.headline).foregroundStyle(Color.accentInk).padding(14)
                         .background(RoundedRectangle(cornerRadius: 14).fill(Color.plate))
                     }
                 }
                 Card {
                     HStack(alignment: .top, spacing: 12) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(greeting).font(.largeTitle.weight(.bold)).fontWidth(.condensed)
+                            Text(greeting).font(.largeTitle.weight(.bold)).fontDesign(.serif)
                             BenchLede()
                             HStack {
                                 Badge(text: store.benchRank.name)
@@ -53,7 +53,7 @@ struct HomeView: View {
                     }
                 }
                 Card {
-                    Text("Today's fuel").font(.title3.weight(.bold)).fontWidth(.condensed)
+                    Text("Today's fuel").font(.title3.weight(.bold)).fontDesign(.serif)
                     MacroBars(totals: tot, targets: s.settings.targets)
                     Text(fuelLine(tot, s.settings.targets)).font(.footnote).foregroundStyle(Color.muted)
                 }
@@ -91,7 +91,7 @@ struct HomeView: View {
         .screenBackground()
         .navigationTitle("True SBL")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { PlateMark(size: 26) }
+            ToolbarItem(placement: .topBarLeading) { BrandMark(size: 28) }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showSettings = true } label: { Image(systemName: "gearshape") }
             }
@@ -104,7 +104,7 @@ struct HomeView: View {
         Button(action: action) {
             Label(title, systemImage: icon).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
         }
-        .foregroundStyle(primary ? Color.white : Color.iron)
+        .foregroundStyle(primary ? Color.accentInk : Color.iron)
         .background(RoundedRectangle(cornerRadius: 14).fill(primary ? Color.plate : Color.card))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(primary ? Color.clear : Color.line))
     }

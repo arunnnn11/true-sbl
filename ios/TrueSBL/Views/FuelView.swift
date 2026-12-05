@@ -18,11 +18,11 @@ struct FuelView: View {
                 Text("Foodmaxxing with an AI scanner tuned for Indian food: thalis, rotis, ghee, the lot. Bench is built in the kitchen.")
                     .foregroundStyle(Color.muted)
                 HStack {
-                    Button { shift(-1) } label: { Image(systemName: "chevron.left") }.buttonStyle(.bordered)
+                    Button { shift(-1) } label: { Image(systemName: "chevron.left") }.buttonStyle(GhostButtonStyle())
                     Spacer()
-                    Text(dayLabel(day)).font(.title2.weight(.bold)).fontWidth(.condensed)
+                    Text(dayLabel(day)).font(.title2.weight(.bold)).fontDesign(.serif)
                     Spacer()
-                    Button { shift(1) } label: { Image(systemName: "chevron.right") }.buttonStyle(.bordered).disabled(isToday)
+                    Button { shift(1) } label: { Image(systemName: "chevron.right") }.buttonStyle(GhostButtonStyle()).disabled(isToday)
                 }
                 Card {
                     MacroBars(totals: tot, targets: s.settings.targets)
@@ -32,11 +32,11 @@ struct FuelView: View {
                     Button { showScan = true } label: {
                         Label("AI scan", systemImage: "camera.fill").frame(maxWidth: .infinity).padding(.vertical, 10)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle())
                     Button { editing = FoodEntry(day: day, meal: Meal.forNow(), source: "quick") } label: {
                         Label("Quick add", systemImage: "list.bullet").frame(maxWidth: .infinity).padding(.vertical, 10)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(GhostButtonStyle())
                 }
                 ForEach(Meal.allCases) { meal in
                     let entries = s.foods.filter { $0.day == day && $0.meal == meal }.sorted { $0.t < $1.t }
@@ -164,11 +164,12 @@ struct ScanView: View {
                     } else {
                         if !status.isEmpty { Text(status).font(.subheadline).foregroundStyle(Color.plate) }
                         Button { run(extra: nil) } label: { Label("Scan meal", systemImage: "sparkles").frame(maxWidth: .infinity) }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(PrimaryButtonStyle())
                             .disabled(!hasKey || (images.isEmpty && videoURL == nil))
                     }
                 }
             }
+            .screenBackground()
             .navigationTitle("AI food scan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { task?.cancel(); dismiss() } } }
@@ -308,7 +309,7 @@ struct FoodEditorView: View {
                                 Text("**Make it more accurate:** \(fq)").font(.subheadline)
                                 HStack {
                                     TextField("Your answer", text: $answer).textFieldStyle(.roundedBorder)
-                                    Button("Re-estimate") { onReestimate(answer) }.buttonStyle(.bordered).disabled(answer.isEmpty)
+                                    Button("Re-estimate") { onReestimate(answer) }.buttonStyle(GhostButtonStyle()).disabled(answer.isEmpty)
                                 }
                             }
                         }
@@ -370,6 +371,7 @@ struct FoodEditorView: View {
                     if exists { Button("Delete meal", role: .destructive) { store.deleteFood(e.id); dismiss() } }
                 }
             }
+            .screenBackground()
             .navigationTitle(exists ? "Edit meal" : e.source == "ai" ? "Check the estimate" : "Add food")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -9,10 +9,19 @@ struct SettingsView: View {
     @State private var importing = false
     @State private var confirmReset = false
     @State private var exportURL: URL? = nil
+    @AppStorage(AppTheme.storageKey) private var theme = AppTheme.mono.rawValue
 
     var body: some View {
         NavigationStack {
             Form {
+                Section("Theme") {
+                    Picker("Theme", selection: $theme) {
+                        ForEach(AppTheme.allCases) { t in Text(t.label).tag(t.rawValue) }
+                    }
+                    .pickerStyle(.segmented)
+                    Text("Monochrome is black, white and grey. Navy & Ice matches the night mountain on the rank path.")
+                        .font(.caption).foregroundStyle(Color.muted)
+                }
                 Section("Units") {
                     Picker("Weight", selection: $store.state.settings.unit) { ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) } }
                     Picker("Distance", selection: $store.state.settings.dist) { ForEach(DistUnit.allCases) { Text($0.rawValue).tag($0) } }
@@ -83,6 +92,7 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(Color.muted)
                 }
             }
+            .screenBackground()
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .onAppear { apiKey = Keychain.get() }

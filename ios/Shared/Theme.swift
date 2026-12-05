@@ -1,23 +1,51 @@
 import SwiftUI
 import UIKit
 
-/// True SBL palette: chalk white ground, iron black ink, bumper-plate red accent, steel teal support.
-extension Color {
-    private static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+/// Two dark themes, matching the web app: Monochrome (default) and Navy & Ice.
+/// A members-only training ledger: black lacquer, hairline rules, engraved numbers.
+enum AppTheme: String, CaseIterable, Identifiable {
+    case mono, ice
+    var id: String { rawValue }
+    var label: String { self == .mono ? "Monochrome" : "Navy & Ice" }
+
+    static let storageKey = "truesbl.theme"
+    static var current: AppTheme { AppTheme(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .mono }
+
+    struct Palette {
+        let bg, card, ink, muted, line, accent, accentInk, steel, field: UInt32
+        let soft: (UInt32, CGFloat)
     }
-    static let chalk = dyn(0xF3EFE6, 0x141210)
-    static let card = dyn(0xFFFDF8, 0x1E1B18)
-    static let iron = dyn(0x1A1714, 0xF2EDE3)
-    static let muted = dyn(0x6C655B, 0xA59D91)
-    static let line = dyn(0xE2DCCF, 0x34302B)
-    static let plate = dyn(0xD93A25, 0xFF5A3C)
-    static let steel = dyn(0x1F5866, 0x6DB5C4)
-    static let soft = dyn(0xF8E3DD, 0x3A201B)
-    static let ok = dyn(0x1F7A4D, 0x5FD39A)
-    static let field = dyn(0xF6F2EA, 0x26221E)
-    /// Fixed red for always-dark surfaces like the Live Activity.
-    static let plateRed = Color(UIColor(hex: 0xFF5A3C))
+    var palette: Palette {
+        switch self {
+        case .mono:
+            return Palette(bg: 0x000000, card: 0x0C0C0C, ink: 0xF4F4F4, muted: 0x8A8A8A, line: 0x222222,
+                           accent: 0xFFFFFF, accentInk: 0x000000, steel: 0xB5B5B5, field: 0x151515, soft: (0xFFFFFF, 0.08))
+        case .ice:
+            return Palette(bg: 0x060A13, card: 0x0C1220, ink: 0xE6EEF9, muted: 0x8592A8, line: 0x1A2436,
+                           accent: 0x9CD3FF, accentInk: 0x04101E, steel: 0xA8BFD8, field: 0x111A29, soft: (0x9CD3FF, 0.11))
+        }
+    }
+}
+
+extension Color {
+    private static func themed(_ pick: @escaping (AppTheme.Palette) -> UInt32) -> Color {
+        Color(UIColor { _ in UIColor(hex: pick(AppTheme.current.palette)) })
+    }
+    // Names kept from the first version of the app; they now follow the selected theme.
+    static let chalk = themed { $0.bg }          // page background
+    static let card = themed { $0.card }
+    static let iron = themed { $0.ink }          // main text
+    static let muted = themed { $0.muted }
+    static let line = themed { $0.line }         // hairline rules
+    static let plate = themed { $0.accent }      // accent
+    static let accentInk = themed { $0.accentInk } // text on accent
+    static let steel = themed { $0.steel }
+    static let field = themed { $0.field }
+    static let soft = Color(UIColor { _ in let s = AppTheme.current.palette.soft; return UIColor(hex: s.0).withAlphaComponent(s.1) })
+    static let ok = Color(UIColor(hex: 0xA9C9B4))       // muted sage for done
+    static let danger = Color(UIColor(hex: 0xE0806F))
+
+    init(hex: UInt32) { self.init(UIColor(hex: hex)) }
 }
 
 extension UIColor {
@@ -27,15 +55,25 @@ extension UIColor {
     }
 }
 
-/// The bumper-plate mark used as the brand logo.
-struct PlateMark: View {
-    var size: CGFloat = 26
+/// The barbell "T" monogram: plates in the ink colour, bar and upright in the accent.
+struct BrandMark: View {
+    var size: CGFloat = 28
+    var ink: Color = .iron
+    var accent: Color = .plate
+
     var body: some View {
-        ZStack {
-            Circle().fill(Color.plateRed)
-            Circle().fill(Color.black).frame(width: size * 0.54, height: size * 0.54)
-            Circle().fill(Color(UIColor(hex: 0xF3EFE6))).frame(width: size * 0.36, height: size * 0.36)
+        Canvas { ctx, sz in
+            let k = sz.width / 32
+            func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ rad: CGFloat) -> Path {
+                Path(roundedRect: CGRect(x: x * k, y: y * k, width: w * k, height: h * k), cornerRadius: rad * k)
+            }
+            for p in [r(2, 5.6, 2.4, 7, 0.6), r(5.2, 3, 3.4, 12.2, 0.8), r(23.4, 3, 3.4, 12.2, 0.8), r(27.6, 5.6, 2.4, 7, 0.6)] {
+                ctx.fill(p, with: .color(ink))
+            }
+            ctx.fill(r(8.6, 7.9, 14.8, 2.4, 0.5), with: .color(accent))
+            ctx.fill(r(14.3, 9.6, 3.4, 19.4, 0.8), with: .color(accent))
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }

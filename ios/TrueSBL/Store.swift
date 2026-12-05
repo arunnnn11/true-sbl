@@ -280,7 +280,8 @@ final class AppStore: ObservableObject {
             setId: "", exerciseName: a.exercises.isEmpty ? "Add an exercise" : "All sets done", exerciseInitial: "S",
             setNumber: 0, setCount: 0, isWarmup: false, weightText: "", reps: 0,
             timerStart: now.addingTimeInterval(-elapsed), isPaused: a.clock.isPaused, pausedElapsed: elapsed,
-            restEndsAt: nil, setsDone: done, setsTotal: total, allDone: true)
+            restEndsAt: nil, setsDone: done, setsTotal: total, allDone: true,
+            accentHex: AppTheme.current.palette.accent, accentInkHex: AppTheme.current.palette.accentInk)
         if let r = a.rest, r.pausedLeft == nil, r.endsAt > now { cs.restEndsAt = r.endsAt }
         if let cur = currentSet() {
             let e = exercise(cur.ex.exId)

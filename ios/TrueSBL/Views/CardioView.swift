@@ -24,29 +24,29 @@ struct CardioView: View {
                         }
                         TimelineView(.periodic(from: .now, by: 1)) { ctx in
                             Text(Logic.clockText(ca.clock.elapsed(ctx.date)))
-                                .font(.system(size: 56, weight: .bold)).fontWidth(.condensed).monospacedDigit()
+                                .font(.system(size: 56, weight: .bold)).fontDesign(.serif).monospacedDigit()
                         }
                         HStack {
                             Button { store.toggleCardioPause() } label: {
                                 Label(ca.clock.isPaused ? "Resume" : "Pause", systemImage: ca.clock.isPaused ? "play.fill" : "pause.fill").frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(GhostButtonStyle())
                             Button {
                                 if let d = store.cardioDraftFromLive() { form = CardioForm(entry: d, fromLive: true) }
                             } label: { Label("Finish and log", systemImage: "flag.checkered").frame(maxWidth: .infinity) }
-                                .buttonStyle(.borderedProminent)
-                            Button(role: .destructive) { confirmDiscard = true } label: { Image(systemName: "trash") }.buttonStyle(.bordered)
+                                .buttonStyle(PrimaryButtonStyle())
+                            Button(role: .destructive) { confirmDiscard = true } label: { Image(systemName: "trash") }.buttonStyle(GhostButtonStyle())
                         }
                     }
                 } else {
                     Card {
-                        Text("Live session").font(.title3.weight(.bold)).fontWidth(.condensed)
+                        Text("Live session").font(.title3.weight(.bold)).fontDesign(.serif)
                         HStack {
                             Picker("Type", selection: $type) {
                                 ForEach(Logic.cardioTypes) { t in Label(t.name, systemImage: t.symbol).tag(t.id) }
                             }
                             Spacer()
-                            Button { store.startCardio(type) } label: { Label("Start", systemImage: "play.fill") }.buttonStyle(.borderedProminent)
+                            Button { store.startCardio(type) } label: { Label("Start", systemImage: "play.fill") }.buttonStyle(PrimaryButtonStyle())
                         }
                         Text("A stopwatch you can pause. When you finish, add distance and we estimate calories.").font(.caption).foregroundStyle(Color.muted)
                     }
@@ -54,7 +54,7 @@ struct CardioView: View {
                 Button { form = CardioForm(entry: CardioEntry(), fromLive: false) } label: {
                     Label("Log a past session", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 10)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(GhostButtonStyle())
                 SectionTitle(text: "This week")
                 HStack(spacing: 10) {
                     StatTile(value: "\(week.count)", label: "sessions")
@@ -162,6 +162,7 @@ struct CardioFormView: View {
                     Button("Delete", role: .destructive) { store.state.cardio.removeAll { $0.id == e.id }; dismiss() }
                 }
             }
+            .screenBackground()
             .navigationTitle(exists ? "Edit cardio" : "Log cardio")
             .onAppear { if e.km > 0 { dist = Logic.toDisplayDistance(e.km, du) } }
             .toolbar {

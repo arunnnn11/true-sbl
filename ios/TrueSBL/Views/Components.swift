@@ -7,20 +7,52 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 10) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color.card))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.line, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 18).fill(Color.card))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line, lineWidth: 0.75))
     }
 }
 
+/// Small engraved label. Filled in the accent colour, or outlined for secondary info.
 struct Badge: View {
     let text: String
     var color: Color = .plate
     var body: some View {
-        Text(text)
-            .font(.caption.weight(.bold)).fontWidth(.condensed)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .foregroundStyle(.white)
-            .background(Capsule().fill(color))
+        let filled = color == .plate
+        Text(text.uppercased())
+            .font(.system(size: 10.5, weight: .bold)).tracking(1.2)
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .foregroundStyle(filled ? Color.accentInk : color)
+            .background(Capsule().fill(filled ? Color.plate : Color.clear))
+            .overlay(Capsule().stroke(filled ? Color.clear : color.opacity(0.6), lineWidth: 1))
+    }
+}
+
+/// Solid accent button: white on black in Monochrome, ice on navy in Navy & Ice.
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .foregroundStyle(Color.accentInk)
+            .background(RoundedRectangle(cornerRadius: 12).fill(configuration.role == .destructive ? Color.danger : Color.plate))
+            .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.35)
+    }
+}
+
+/// Hairline outlined button.
+struct GhostButtonStyle: ButtonStyle {
+    var selected = false
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        let tint: Color = configuration.role == .destructive ? .danger : (selected ? .accentInk : .iron)
+        configuration.label
+            .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .foregroundStyle(tint)
+            .background(RoundedRectangle(cornerRadius: 12).fill(selected ? Color.plate : (configuration.isPressed ? Color.soft : Color.clear)))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? Color.clear : Color.line, lineWidth: 1))
+            .opacity(enabled ? 1 : 0.35)
     }
 }
 
@@ -29,7 +61,7 @@ struct SectionTitle: View {
     var trailing: String? = nil
     var body: some View {
         HStack {
-            Text(text).font(.title2.weight(.bold)).fontWidth(.condensed)
+            Text(text).font(.title2.weight(.semibold)).fontDesign(.serif)
             Spacer()
             if let t = trailing { Text(t).font(.subheadline).foregroundStyle(Color.muted) }
         }
@@ -42,7 +74,7 @@ struct StatTile: View {
     let label: String
     var body: some View {
         VStack(spacing: 2) {
-            Text(value).font(.title2.weight(.bold)).fontWidth(.condensed).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(value).font(.title2.weight(.bold)).fontDesign(.serif).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             Text(label).font(.caption).foregroundStyle(Color.muted)
         }
         .frame(maxWidth: .infinity)
@@ -69,10 +101,10 @@ struct MacroBars: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.field)
-                    Capsule().fill(v > t && t > 0 ? Color.plate : Color.steel).frame(width: g.size.width * pct)
+                    Capsule().fill(v > t && t > 0 ? Color.danger : Color.plate).frame(width: g.size.width * pct)
                 }
             }
-            .frame(height: 10)
+            .frame(height: 4)
             Text("\(Int(v.rounded())) / \(Int(t.rounded()))\(u)").font(.caption.monospacedDigit()).frame(width: 92, alignment: .trailing)
         }
     }
@@ -86,12 +118,12 @@ struct FuelRing: View {
         let pct = target > 0 ? min(1, value / target) : 0
         let left = target - value
         ZStack {
-            Circle().stroke(Color.field, lineWidth: 14)
+            Circle().stroke(Color.field, lineWidth: 6)
             Circle().trim(from: 0, to: pct)
-                .stroke(value > target ? Color.plate : Color.steel, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                .stroke(value > target ? Color.danger : Color.plate, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
-                Text("\(Int(abs(left).rounded()))").font(.title2.weight(.bold)).fontWidth(.condensed).monospacedDigit()
+                Text("\(Int(abs(left).rounded()))").font(.title2.weight(.bold)).fontDesign(.serif).monospacedDigit()
                 Text(left >= 0 ? "kcal left" : "kcal over").font(.caption2).foregroundStyle(Color.muted)
             }
         }
@@ -104,9 +136,9 @@ struct ExerciseAvatar: View {
     var size: CGFloat = 40
     var body: some View {
         ZStack {
-            Circle().fill(Color.plate)
-            Circle().fill(Color.iron).frame(width: size * 0.56, height: size * 0.56)
-            Text(String(name.prefix(1))).font(.system(size: size * 0.32, weight: .bold)).fontWidth(.condensed).foregroundStyle(Color.chalk)
+            Circle().fill(Color.field)
+            Circle().stroke(Color.line, lineWidth: 1)
+            Text(String(name.prefix(1))).font(.system(size: size * 0.45, weight: .medium, design: .serif)).foregroundStyle(Color.plate)
         }
         .frame(width: size, height: size)
     }
@@ -115,6 +147,7 @@ struct ExerciseAvatar: View {
 extension View {
     func screenBackground() -> some View {
         self.scrollContentBackground(.hidden).background(Color.chalk.ignoresSafeArea())
+            .toolbarBackground(Color.chalk, for: .navigationBar)
     }
 }
 

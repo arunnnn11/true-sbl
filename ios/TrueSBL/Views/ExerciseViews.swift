@@ -27,8 +27,7 @@ struct ExercisePickerView: View {
                         HStack {
                             ForEach(muscles, id: \.self) { m in
                                 Button(m) { muscle = m }
-                                    .buttonStyle(.bordered)
-                                    .tint(muscle == m ? Color.plate : Color.gray)
+                                    .buttonStyle(GhostButtonStyle(selected: muscle == m))
                             }
                         }
                     }
@@ -59,6 +58,7 @@ struct ExercisePickerView: View {
                 }
             }
             .searchable(text: $q, prompt: "Search exercises")
+            .screenBackground()
             .navigationTitle(mode == .browse ? "Exercise library" : "Add exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -90,6 +90,7 @@ struct CustomExerciseView: View {
                 }
                 Toggle("Counts as SBL (stretch-focused, stable)", isOn: $sbl)
             }
+            .screenBackground()
             .navigationTitle("Custom exercise")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Back") { dismiss() } }
@@ -151,6 +152,7 @@ struct RoutineEditorView: View {
                     Section { Button("Delete routine", role: .destructive) { confirmDelete = true } }
                 }
             }
+            .screenBackground()
             .navigationTitle(routine.id.isEmpty ? "New routine" : "Edit routine")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -209,6 +211,7 @@ struct WorkoutDetailView: View {
                 Button("Delete workout", role: .destructive) { confirmDelete = true }
             }
         }
+        .screenBackground()
         .navigationTitle(workout.name)
         .alert("Delete this workout?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) { store.state.workouts.removeAll { $0.id == workout.id }; dismiss() }

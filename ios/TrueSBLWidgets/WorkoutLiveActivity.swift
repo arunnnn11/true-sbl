@@ -14,14 +14,14 @@ struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
             LockScreenWorkoutView(state: context.state)
-                .activityBackgroundTint(Color.black.opacity(0.92))
+                .activityBackgroundTint(Color.black.opacity(0.94))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let s = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 6) {
-                        PlateMark(size: 18)
+                        BrandMark(size: 18, ink: .white, accent: Color(hex: s.accentHex))
                         Text("True SBL").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     }
                     .padding(.leading, 4)
@@ -34,14 +34,14 @@ struct WorkoutLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 2) {
-                        Text(s.exerciseName).font(.headline).lineLimit(1)
+                        Text(s.exerciseName).font(.system(.headline, design: .serif)).lineLimit(1)
                         SetLine(state: s).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 2) {
-                            LoadText(state: s).font(.title2.weight(.semibold)).fontWidth(.condensed)
+                            LoadText(state: s).font(.title2.weight(.semibold).monospacedDigit())
                             RestLine(state: s)
                         }
                         Spacer()
@@ -58,7 +58,7 @@ struct WorkoutLiveActivity: Widget {
                 }
             } compactLeading: {
                 HStack(spacing: 4) {
-                    PlateMark(size: 16)
+                    BrandMark(size: 16, ink: .white, accent: Color(hex: s.accentHex))
                     if !s.allDone { Text("\(s.setNumber)/\(s.setCount)").font(.caption2.weight(.bold).monospacedDigit()) }
                 }
             } compactTrailing: {
@@ -67,13 +67,13 @@ struct WorkoutLiveActivity: Widget {
                 if let rest = s.restEndsAt, rest > Date(), !s.isPaused {
                     Text(timerInterval: Date()...rest, countsDown: true, showsHours: false)
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(Color.plateRed)
+                        .foregroundStyle(Color(hex: s.accentHex))
                         .frame(maxWidth: 36)
                 } else {
-                    PlateMark(size: 18)
+                    BrandMark(size: 18, ink: .white, accent: Color(hex: s.accentHex))
                 }
             }
-            .keylineTint(Color.plateRed)
+            .keylineTint(Color(hex: context.state.accentHex))
         }
     }
 }
@@ -86,7 +86,7 @@ struct LockScreenWorkoutView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                PlateMark(size: 20)
+                BrandMark(size: 20, ink: .white, accent: Color(hex: state.accentHex))
                 Text(state.isPaused ? "Paused" : "Workout").font(.subheadline).foregroundStyle(.white.opacity(0.55))
                 Spacer()
                 ElapsedText(state: state)
@@ -97,13 +97,13 @@ struct LockScreenWorkoutView: View {
             }
             HStack(spacing: 14) {
                 ZStack {
-                    Circle().fill(Color.plateRed)
-                    Circle().fill(Color.black).frame(width: 30, height: 30)
-                    Text(state.exerciseInitial).font(.system(size: 17, weight: .bold)).fontWidth(.condensed).foregroundStyle(.white)
+                    Circle().fill(Color.white.opacity(0.06))
+                    Circle().stroke(Color(hex: state.accentHex).opacity(0.7), lineWidth: 1)
+                    Text(state.exerciseInitial).font(.system(size: 22, weight: .medium, design: .serif)).foregroundStyle(.white)
                 }
                 .frame(width: 54, height: 54)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(state.exerciseName).font(.title3.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(state.exerciseName).font(.system(.title3, design: .serif).weight(.semibold)).foregroundStyle(.white).lineLimit(1)
                     SetLine(state: state).font(.subheadline).foregroundStyle(.white.opacity(0.55))
                 }
             }
@@ -169,7 +169,7 @@ struct RestLine: View {
                 Text(timerInterval: Date()...rest, countsDown: true, showsHours: false).monospacedDigit()
             }
             .font(.caption.weight(.semibold))
-            .foregroundStyle(Color.plateRed)
+            .foregroundStyle(Color(hex: state.accentHex))
         }
     }
 }
@@ -188,9 +188,9 @@ struct CheckButton: View {
             Button(intent: CompleteSetIntent(setId: state.setId)) {
                 Image(systemName: "checkmark")
                     .font(.system(size: size * 0.42, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color(hex: state.accentInkHex))
                     .frame(width: size, height: size)
-                    .background(RoundedRectangle(cornerRadius: size * 0.26).fill(Color.plateRed))
+                    .background(RoundedRectangle(cornerRadius: size * 0.26).fill(Color(hex: state.accentHex)))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Complete set \(state.setNumber)")
@@ -203,7 +203,7 @@ struct CompactTimer: View {
     var body: some View {
         Group {
             if let rest = state.restEndsAt, rest > Date(), !state.isPaused {
-                Text(timerInterval: Date()...rest, countsDown: true, showsHours: false).foregroundStyle(Color.plateRed)
+                Text(timerInterval: Date()...rest, countsDown: true, showsHours: false).foregroundStyle(Color(hex: state.accentHex))
             } else {
                 ElapsedText(state: state)
             }

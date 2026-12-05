@@ -27,16 +27,16 @@ struct LiftView: View {
                         Button { store.startWorkout(nil) } label: {
                             Label("Empty workout", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 12)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(PrimaryButtonStyle())
                         Button { showLibrary = true } label: {
                             Label("Exercise library", systemImage: "list.bullet").frame(maxWidth: .infinity).padding(.vertical, 12)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(GhostButtonStyle())
                     }
                     HStack {
                         SectionTitle(text: "Routines")
                         Button { editing = Routine(id: "", name: "", note: "", exercises: []) } label: { Label("New", systemImage: "plus") }
-                            .buttonStyle(.bordered).padding(.top, 8)
+                            .buttonStyle(GhostButtonStyle()).padding(.top, 8)
                     }
                     if store.state.routines.isEmpty {
                         Card { Text("No routines. Create one, or restore the SBL presets in Settings.").foregroundStyle(Color.muted) }
@@ -45,18 +45,18 @@ struct LiftView: View {
                         Card {
                             HStack(alignment: .top) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(r.name).font(.title3.weight(.bold)).fontWidth(.condensed)
+                                    Text(r.name).font(.title3.weight(.bold)).fontDesign(.serif)
                                     Text("\(r.exercises.count) exercises, \(r.exercises.reduce(0) { $0 + $1.sets }) sets" + (r.builtin ? " · SBL preset" : ""))
                                         .font(.caption).foregroundStyle(Color.muted)
                                 }
                                 Spacer()
-                                Button { editing = r } label: { Image(systemName: "pencil") }.buttonStyle(.bordered)
+                                Button { editing = r } label: { Image(systemName: "pencil") }.buttonStyle(GhostButtonStyle())
                             }
                             Text(r.exercises.map { store.exercise($0.exId).name }.joined(separator: ", ")).font(.footnote)
                             Button { store.startWorkout(r) } label: {
                                 Label("Start routine", systemImage: "play.fill").frame(maxWidth: .infinity).padding(.vertical, 6)
                             }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(PrimaryButtonStyle())
                         }
                     }
                 }
@@ -88,7 +88,7 @@ struct ActiveWorkoutView: View {
                     TextField("Workout name", text: Binding(
                         get: { store.state.active?.name ?? "" },
                         set: { v in store.state.active?.name = v }))
-                        .font(.title2.weight(.bold)).fontWidth(.condensed)
+                        .font(.title2.weight(.bold)).fontDesign(.serif)
                     if a.exercises.isEmpty {
                         Card { Text("Empty session. Add your first exercise. SBL picks are marked.").foregroundStyle(Color.muted) }
                     }
@@ -98,11 +98,11 @@ struct ActiveWorkoutView: View {
                     Button { showPicker = true } label: {
                         Label("Add Exercise", systemImage: "plus").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle())
                     Button(role: .destructive) { confirmDiscard = true } label: {
                         Text("Discard Workout").frame(maxWidth: .infinity).padding(.vertical, 10)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(GhostButtonStyle())
                 }
                 .padding()
             }
@@ -114,7 +114,7 @@ struct ActiveWorkoutView: View {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { store.togglePause() } label: { Image(systemName: a.clock.isPaused ? "play.fill" : "pause.fill") }
                     Button { restMenu = true } label: { Image(systemName: "timer") }
-                    Button("Finish") { confirmFinish = true }.buttonStyle(.borderedProminent)
+                    Button("Finish") { confirmFinish = true }.buttonStyle(PrimaryButtonStyle())
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -166,12 +166,12 @@ struct ActiveWorkoutView: View {
                     let left = r.left(ctx.date)
                     HStack {
                         Text("Rest").font(.headline)
-                        Text(Logic.clockText(left)).font(.title2.weight(.bold)).fontWidth(.condensed).monospacedDigit()
+                        Text(Logic.clockText(left)).font(.title2.weight(.bold)).fontDesign(.serif).monospacedDigit()
                             .foregroundStyle(left <= 0 ? Color.ok : Color.iron)
                         Spacer()
-                        Button("-15s") { store.adjustRest(-15) }.buttonStyle(.bordered)
-                        Button("+15s") { store.adjustRest(15) }.buttonStyle(.bordered)
-                        Button("Skip") { store.skipRest() }.buttonStyle(.bordered)
+                        Button("-15s") { store.adjustRest(-15) }.buttonStyle(GhostButtonStyle())
+                        Button("+15s") { store.adjustRest(15) }.buttonStyle(GhostButtonStyle())
+                        Button("Skip") { store.skipRest() }.buttonStyle(GhostButtonStyle())
                     }
                     ProgressView(value: max(0, min(1, 1 - left / max(1, r.total)))).tint(.plate)
                 }
@@ -184,7 +184,7 @@ struct ActiveWorkoutView: View {
     func stat(_ label: String, _ value: String, accent: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(Color.muted)
-            Text(value).font(.title3.weight(.bold)).fontWidth(.condensed).monospacedDigit().foregroundStyle(accent ? Color.plate : Color.iron)
+            Text(value).font(.title3.weight(.bold)).fontDesign(.serif).monospacedDigit().foregroundStyle(accent ? Color.plate : Color.iron)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -249,7 +249,7 @@ struct ExerciseBlock: View {
                 } label: {
                     Label("Add Set", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(GhostButtonStyle())
             }
         }
     }
@@ -303,7 +303,7 @@ struct SetRow: View {
                 if let err = store.toggleSet(exUid: exUid, setId: set.id) { store.say(err) }
             } label: {
                 Image(systemName: "checkmark").font(.headline)
-                    .foregroundStyle(set.done ? Color.white : Color.muted)
+                    .foregroundStyle(set.done ? Color.black : Color.muted)
                     .frame(width: 40, height: 36)
                     .background(RoundedRectangle(cornerRadius: 8).fill(set.done ? Color.ok : Color.field))
             }
@@ -366,7 +366,7 @@ struct WorkoutSummaryView: View {
                         }
                     }
                     BenchLede().foregroundStyle(Color.muted)
-                    Button("Save as routine") { store.saveRoutine(store.routineFrom(w)); store.say("Routine saved.") }.buttonStyle(.bordered)
+                    Button("Save as routine") { store.saveRoutine(store.routineFrom(w)); store.say("Routine saved.") }.buttonStyle(GhostButtonStyle())
                 }
                 .padding()
             }
