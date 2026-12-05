@@ -138,46 +138,71 @@ enum Logic {
         BenchTier(kg: 180, lb: 405, name: "True Adam", line: "Four plates. Peak of the PSL scale. Bench god status, nothing left to ascend to.")
     ]
 
-    /// Estimated 1RM (kg) that counts as Chadlite on each lift; the other tiers scale from it
-    /// the same way the bench ladder scales from 100 kg (LTN 40%, MTN 60%, HTN 80%, Chad 120%, Gigachad 140%, True Adam 180%).
-    /// Dumbbell lifts are per dumbbell, weighted dips and pull-ups count the added load. No entry means unranked.
-    static let chadliteKg: [String: Double] = [
-        "barbell-bench": 100, "paused-bench": 95, "machine-chest-press": 100, "incline-smith-press": 90, "cable-fly-low-high": 30,
-        "pec-deck": 80, "weighted-dip": 40, "deficit-pushup": 25, "db-incline-press": 40,
-        "lat-pulldown": 90, "single-arm-pulldown": 45, "chest-supported-tbar": 100, "seated-cable-row": 90, "lat-pullover": 50,
-        "kelso-shrug": 120, "pull-up": 30, "barbell-row": 100, "deadlift": 180,
-        "cable-lateral-raise": 12, "machine-lateral-raise": 50, "lean-away-lateral": 15, "reverse-pec-deck": 60,
-        "machine-shoulder-press": 80, "ohp": 65,
-        "bayesian-curl": 20, "preacher-curl": 45, "incline-db-curl": 18, "hammer-curl": 22, "reverse-curl": 40,
-        "overhead-cable-ext": 35, "jm-press": 80, "triceps-pushdown": 50,
-        "hack-squat": 160, "smith-squat": 140, "leg-press": 300, "bulgarian-split-squat": 40, "leg-extension": 90,
-        "seated-leg-curl": 80, "lying-leg-curl": 65, "sldl": 120, "rdl": 140, "hip-thrust": 180, "hip-adduction": 100,
-        "standing-calf-raise": 140, "seated-calf-raise": 100, "back-squat": 140, "cable-crunch": 70,
-        "neck-flexion": 20, "neck-extension": 30
+    // MARK: ranks for every exercise (ported from js/logic.js)
+    // Each lift gets the same eight tiers. Its ladder is the bench ladder times a strength scale
+    // (how heavy that lift typically is next to a bench press), rounded to 2.5 kg / 5 lb.
+    // Weighted dips and pull-ups count body weight plus added load. Pure bodyweight moves rank on reps.
+    static let tierTags = ["Starting out", "Low tier normie", "Mid tier normie", "High tier normie", "Almost Chad", "Chad", "Gigachad", "Top of the PSL scale"]
+    static let rankScale: [String: Double] = [
+        "barbell-bench": 1, "paused-bench": 1, "machine-chest-press": 1, "incline-smith-press": 0.85, "cable-fly-low-high": 0.35, "pec-deck": 0.8,
+        "db-incline-press": 0.38, "lat-pulldown": 0.85, "single-arm-pulldown": 0.4, "chest-supported-tbar": 0.9, "seated-cable-row": 0.9,
+        "lat-pullover": 0.45, "kelso-shrug": 1, "barbell-row": 0.9, "deadlift": 1.8, "cable-lateral-raise": 0.12, "machine-lateral-raise": 0.4,
+        "lean-away-lateral": 0.15, "reverse-pec-deck": 0.5, "machine-shoulder-press": 0.7, "ohp": 0.65, "bayesian-curl": 0.2, "preacher-curl": 0.4,
+        "incline-db-curl": 0.18, "hammer-curl": 0.25, "reverse-curl": 0.4, "overhead-cable-ext": 0.4, "jm-press": 0.7, "triceps-pushdown": 0.45,
+        "hack-squat": 1.4, "smith-squat": 1.3, "leg-press": 2.5, "bulgarian-split-squat": 0.35, "leg-extension": 0.8, "seated-leg-curl": 0.6,
+        "lying-leg-curl": 0.5, "sldl": 1.2, "rdl": 1.3, "hip-thrust": 1.8, "hip-adduction": 0.8, "standing-calf-raise": 1.2, "seated-calf-raise": 0.8,
+        "back-squat": 1.4, "cable-crunch": 0.6, "neck-flexion": 0.2, "neck-extension": 0.25
     ]
-    static func isRanked(_ exId: String) -> Bool { chadliteKg[exId] != nil }
-    /// Rank for any lift from its best e1RM. Bench lifts use the plate ladder exactly.
-    static func exerciseRank(_ exId: String, e1rmKg: Double, unit: WeightUnit) -> RankInfo? {
-        if exId == "barbell-bench" { return benchRank(e1rmKg, unit) }
-        guard let ref = chadliteKg[exId] else { return nil }
-        let toUnit = { (kg: Double) in unit == .lb ? kg / kgPerLb : kg }
-        let thresholds = benchTiers.map { toUnit(ref * $0.kg / 100) }
-        let v = toUnit(e1rmKg)
-        var idx = 0
-        for (i, t) in thresholds.enumerated() where v + 1e-9 >= t && (i == 0 || v > 0) { idx = i }
-        let next = idx + 1 < benchTiers.count ? idx + 1 : nil
-        let nextAt = next.map { (thresholds[$0] * 2).rounded() / 2 } ?? 0
-        return RankInfo(index: idx, name: benchTiers[idx].name, line: benchTiers[idx].line, next: next.map { benchTiers[$0].name },
-                        nextAt: nextAt, toNext: next == nil ? 0 : max(0.1, ((nextAt - v) * 10).rounded() / 10), unit: unit)
+    static let bwScale: [String: Double] = ["weighted-dip": 1.2, "pull-up": 1]
+    static let equipScale: [String: Double] = ["Barbell": 0.9, "Smith machine": 0.9, "Machine": 0.8, "Cable": 0.45, "Dumbbell": 0.3, "Plate": 0.2, "Kettlebell": 0.3]
+    static let repLadder: [Double] = [0, 5, 10, 15, 20, 25, 35, 50]
+
+    enum RankType { case load, bw, reps }
+    static func rankModel(_ e: Exercise) -> (type: RankType, scale: Double) {
+        if let s = bwScale[e.id] { return (.bw, s) }
+        if let s = rankScale[e.id] { return (.load, s) }
+        if e.equip == "Bodyweight" || (e.equip == "Other" && equipScale[e.equip] == nil) { return (.reps, 1) }
+        return (.load, equipScale[e.equip] ?? 0.5)
     }
-    /// Famous heavy benches for context on the rank card.
-    static let heavyBenchRefs: [(String, String)] = [
-        ("1x body weight", "The classic gym milestone. Most lifters never hit it."),
-        ("1.5x body weight", "Advanced. Strong in any commercial gym."),
-        ("2x body weight", "Elite territory. Powerlifting meet podiums."),
-        ("355 kg (782 lb)", "Raw bench world record, Julius Maddox, 2020."),
-        ("500+ kg", "Equipped (bench shirt) records. Different sport, still insane.")
-    ]
+    /// Ladder thresholds in display units (kg, lb or reps).
+    static func rankLadder(_ m: (type: RankType, scale: Double), _ unit: WeightUnit) -> (unit: String, at: [Double]) {
+        if m.type == .reps { return ("reps", repLadder) }
+        let step = unit == .lb ? 5.0 : 2.5
+        let at = benchTiers.enumerated().map { i, t -> Double in
+            i == 0 ? 0 : max(step * Double(i), ((unit == .lb ? t.lb : t.kg) * m.scale / step).rounded() * step)
+        }
+        return (unit.rawValue, at)
+    }
+    /// Best ranked value: e1RM in kg (load, or body weight + load for bw), or most reps.
+    /// Sets over 15 reps are left out of e1RM because the formula overestimates them.
+    static func exerciseBest(_ workouts: [Workout], _ e: Exercise, bodyKg: Double) -> (value: Double, weight: Double, reps: Int, date: Date?) {
+        let m = rankModel(e)
+        var best: (value: Double, weight: Double, reps: Int, date: Date?) = (0, 0, 0, nil)
+        for w in workouts { for ex in w.exercises where ex.exId == e.id { for st in workSets(ex) {
+            let r = st.reps, wt = st.weight
+            var v = 0.0
+            switch m.type {
+            case .reps: v = Double(r)
+            case .bw: v = r > 0 && r <= 15 ? e1rm((bodyKg > 0 ? bodyKg : 70) + wt, r) : 0
+            case .load: v = r <= 15 && wt > 0 ? e1rm(wt, r) : 0
+            }
+            if v > best.value { best = (v, wt, r, w.startedAt) }
+        } } }
+        return best
+    }
+    static func exerciseRank(_ e: Exercise, bestValue: Double, unit: WeightUnit) -> RankInfo {
+        let m = rankModel(e)
+        let lad = rankLadder(m, unit)
+        let v = m.type == .reps ? bestValue : (unit == .lb ? bestValue / kgPerLb : bestValue)
+        var idx = 0
+        for (i, a) in lad.at.enumerated() where v + 1e-9 >= a && (i == 0 || v > 0) { idx = i }
+        let next: Int? = idx + 1 < lad.at.count ? idx + 1 : nil
+        let nextAt = next.map { lad.at[$0] } ?? 0
+        let toNext: Double = next == nil ? 0 : (m.type == .reps ? max(1, (nextAt - v).rounded(.up)) : max(0.1, ((nextAt - v) * 10).rounded() / 10))
+        return RankInfo(index: idx, name: benchTiers[idx].name, line: tierTags[idx], next: next.map { benchTiers[$0].name },
+                        nextAt: nextAt, toNext: toNext, unit: unit, unitLabel: lad.unit)
+    }
+
     struct BenchBest { var e1rm = 0.0; var weight = 0.0; var reps = 0; var date: Date? = nil }
     /// Best bench e1RM from work sets of 12 reps or fewer.
     static func benchBest(_ workouts: [Workout]) -> BenchBest {
@@ -188,7 +213,7 @@ enum Logic {
         } } }
         return b
     }
-    struct RankInfo { let index: Int; let name: String; let line: String; let next: String?; let nextAt: Double; let toNext: Double; let unit: WeightUnit }
+    struct RankInfo { let index: Int; let name: String; let line: String; let next: String?; let nextAt: Double; let toNext: Double; let unit: WeightUnit; var unitLabel: String = "" }
     static func benchRank(_ e1rmKg: Double, _ unit: WeightUnit) -> RankInfo {
         let v = unit == .lb ? e1rmKg / kgPerLb : e1rmKg
         var idx = 0
@@ -200,7 +225,7 @@ enum Logic {
         let next = idx + 1 < benchTiers.count ? benchTiers[idx + 1] : nil
         let nextAt = next.map { unit == .lb ? $0.lb : $0.kg } ?? 0
         return RankInfo(index: idx, name: t.name, line: t.line, next: next?.name, nextAt: nextAt,
-                        toNext: next == nil ? 0 : max(0.1, ((nextAt - v) * 10).rounded() / 10), unit: unit)
+                        toNext: next == nil ? 0 : max(0.1, ((nextAt - v) * 10).rounded() / 10), unit: unit, unitLabel: unit.rawValue)
     }
 
     // MARK: dates

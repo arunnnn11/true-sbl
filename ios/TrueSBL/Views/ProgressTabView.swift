@@ -105,12 +105,13 @@ struct RanksSection: View {
         let s = store.state
         let ids = Array(NSOrderedSet(array: s.workouts.sorted { $0.startedAt > $1.startedAt }
             .flatMap { $0.exercises.filter { !Logic.workSets($0).isEmpty }.map(\.exId) })).compactMap { $0 as? String }
-        let ranked = ids.compactMap { id -> (String, Logic.RankInfo, Double)? in
-            let e = id == "barbell-bench" ? store.benchBest.e1rm : Logic.best(s.workouts, id).e1rm
-            return Logic.exerciseRank(id, e1rmKg: e, unit: store.unit).map { (id, $0, e) }
+        let ranked = ids.map { id -> (String, Logic.RankInfo, Double) in
+            let ex = store.exercise(id)
+            let best = Logic.exerciseBest(s.workouts, ex, bodyKg: s.settings.bodyKg).value
+            return (id, Logic.exerciseRank(ex, bestValue: best, unit: store.unit), best)
         }.sorted { $0.1.index > $1.1.index }
         VStack(alignment: .leading, spacing: 10) {
-            Text("Every lift gets a PSL tier from its best estimated 1RM. Bench uses the plate ladder; other lifts scale from what counts as Chadlite on that lift.")
+            Text("Every lift gets the same eight tiers. Its ladder is the bench ladder scaled to how heavy that lift usually is. Weighted dips and pull-ups count body weight plus load; bodyweight moves rank on reps.")
                 .font(.caption).foregroundStyle(Color.muted)
             if ranked.isEmpty {
                 Card { Text("No ranked lifts yet. Finish a workout to get tiered.").foregroundStyle(Color.muted) }
@@ -122,7 +123,7 @@ struct RanksSection: View {
                         ExerciseAvatar(name: store.exercise(id).name, size: 34)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(store.exercise(id).name).font(.headline)
-                            Text("Best e1RM \(store.w(e))" + (r.next.map { " · \(Logic.fmt(r.toNext, 1)) \(r.unit.rawValue) to \($0)" } ?? " · maxed out"))
+                            Text((r.unitLabel == "reps" ? "Best \(Int(e)) reps" : "Best e1RM \(store.w(e))") + " · \(r.line)" + (r.next.map { " · \(Logic.fmt(r.toNext, 1)) \(r.unitLabel) to \($0)" } ?? ""))
                                 .font(.caption).foregroundStyle(Color.muted)
                         }
                         Spacer()
@@ -157,8 +158,13 @@ struct ExerciseProgressSection: View {
                         StatTile(value: Logic.fmt(Logic.toDisplayWeight(best.weight, store.unit), 1), label: "heaviest (\(store.unit.rawValue))")
                         StatTile(value: "\(best.reps)", label: "most reps")
                     }
-                    if let r = Logic.exerciseRank(sel, e1rmKg: best.e1rm, unit: store.unit) {
-                        HStack { Text("Tier").font(.subheadline); Badge(text: r.name); Spacer() }
+                    let ex = store.exercise(sel)
+                    let r = Logic.exerciseRank(ex, bestValue: Logic.exerciseBest(s.workouts, ex, bodyKg: s.settings.bodyKg).value, unit: store.unit)
+                    HStack {
+                        Text("Tier").font(.subheadline)
+                        Badge(text: r.name)
+                        Text(r.next.map { "\(Logic.fmt(r.toNext, 1)) \(r.unitLabel) to \($0)" } ?? r.line).font(.caption).foregroundStyle(Color.muted)
+                        Spacer()
                     }
                     Chart(series, id: \.0) { p in
                         LineMark(x: .value("Date", p.0), y: .value("e1RM", Logic.toDisplayWeight(p.1, store.unit))).foregroundStyle(Color.plate)
