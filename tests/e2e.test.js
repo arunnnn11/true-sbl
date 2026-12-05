@@ -85,7 +85,7 @@ test.after(async () => { if (browser) await browser.close(); if (server) server.
 
 test('home loads cleanly on a phone and every tab renders without overflow', async () => {
   const { ctx, page, errors } = await newPage({ width: 360 });
-  assert.match(await text(page, 'h1'), /ascend|back|grind|gains|mogging/i);
+  assert.match(await text(page, 'h1'), /bench|chest/i);
   assert.match(await text(page, 'main'), /NPC/);
   for (const v of ['lift', 'cardio', 'fuel', 'progress', 'home']) {
     await page.click('#tabs a[href="#' + v + '"]');
@@ -273,7 +273,7 @@ test('finishing with no ticked sets offers discard; save-as-routine and routine 
   await page.click('.modal [data-act="routine-delete"]');
   await confirmOk(page);
   assert.equal(await page.locator('h3:has-text("Jawline Day")').count(), 0);
-  assert.equal(await page.locator('[data-act="start-routine"]').count(), 5);
+  assert.equal(await page.locator('[data-act="start-routine"]').count(), 6);
   await ctx.close();
   assert.deepEqual(errors, []);
 });
@@ -562,11 +562,11 @@ test('settings: lb units convert everywhere, target calculator, import/export, r
   await page.locator('[data-act="edit-routine"]').first().click();
   await page.click('.modal [data-act="routine-delete"]');
   await confirmOk(page);
-  assert.equal(await page.locator('[data-act="start-routine"]').count(), 4);
+  assert.equal(await page.locator('[data-act="start-routine"]').count(), 5);
   await page.click('#settings-btn');
   await page.click('[data-act="restore-routines"]');
   await confirmOk(page);
-  assert.equal(await page.locator('[data-act="start-routine"]').count(), 5);
+  assert.equal(await page.locator('[data-act="start-routine"]').count(), 6);
   await ctx.close();
   assert.deepEqual(errors, []);
 });
@@ -645,4 +645,48 @@ test('installed PWA works fully offline after the first visit', async () => {
   assert.equal(await p2.locator('[data-act="view-workout"]').count(), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('bench press drives the rank: bench day, rank up, bench PR, ladder', async () => {
+  const { ctx, page, errors } = await newPage({ hash: '#home' });
+  assert.match(await text(page, '.lede'), /NPC.*what do you bench/i);
+  assert.match(await text(page, 'main'), /Bench unranked/);
+  await tab(page, 'lift');
+  assert.match(await text(page, 'section.card h3'), /SBL Bench Day/);
+  async function bench(weight, reps) {
+    await page.click('[data-act="start-routine"][data-id="sbl-bench-day"]');
+    await page.waitForSelector('.wk-head');
+    const card = page.locator('.ex-card').first();
+    assert.match(await card.locator('h3').innerText(), /Barbell Bench Press/);
+    await card.locator('input[data-sf="weight"]').first().fill(String(weight));
+    await card.locator('input[data-sf="reps"]').first().fill(String(reps));
+    await card.locator('[data-act="set-done"]').first().click();
+    await page.click('[data-act="finish-workout"]');
+    await confirmOk(page);
+    await page.waitForSelector('.modal:has-text("Session locked in")');
+    const t = await text(page, '.modal');
+    await page.click('.modal [data-act="close-modal"]:has-text("Done")');
+    return t;
+  }
+  const t1 = await bench(60, 5); // e1RM 70
+  assert.match(t1, /RANKED UP: Plate Club/);
+  const t2 = await bench(65, 4); // e1RM 73.7, PR but same rank
+  assert.match(t2, /NEW BENCH PR: 73\.7 kg e1RM/);
+  assert.doesNotMatch(t2, /RANKED UP/);
+  const t3 = await bench(90, 4); // e1RM 102 -> Chad
+  assert.match(t3, /RANKED UP: Chad\b/);
+  await tab(page, 'home');
+  assert.match(await text(page, '.lede'), /Chad.*Bench 102 kg e1RM \(1\.46x body weight\).*38 kg more to Gigachad at 140 kg/);
+  await tab(page, 'progress');
+  assert.match(await text(page, 'main'), /Bench press rank/);
+  await page.click('summary:has-text("bench ladder")');
+  assert.match(await text(page, 'main'), /Chad \(you\)/);
+  // lb users get the 45 lb plate ladder
+  await page.click('#settings-btn');
+  await page.click('[data-act="set-unit"][data-v="lb"]');
+  await page.click('.modal [data-act="close-modal"]');
+  await tab(page, 'home');
+  assert.match(await text(page, '.lede'), /Chadlite.*224\.9 lb e1RM.*0\.1 lb more to Chad at 225 lb/);
+  await ctx.close();
+  assert.deepEqual(errors, []);
 });

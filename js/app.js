@@ -178,12 +178,13 @@
 
   // ---------- HOME ----------
   function greeting() {
-    const h = new Date().getHours();
-    if (h < 5) return 'Late-night grind. Respect.';
-    if (h < 12) return 'Morning. Time to ascend.';
-    if (h < 17) return 'Afternoon. Gains maxxing hours.';
-    if (h < 21) return 'Evening. We are so back.';
-    return 'Night. Recovery is also mogging.';
+    const d = new Date(), h = d.getHours();
+    if (d.getDay() === 1 && h >= 5) return 'Monday. International Chest Day. Bench.';
+    if (h < 5) return 'Late-night bench thoughts. Respect.';
+    if (h < 12) return 'Morning. Bench before breakfast?';
+    if (h < 17) return 'Afternoon. It is bench o\'clock.';
+    if (h < 21) return 'Evening. Every day is chest day.';
+    return 'Night. Sleep builds bench.';
   }
   function weekStats() {
     const ws = T.startOfWeek(Date.now());
@@ -195,18 +196,35 @@
       cardioMin: Math.round(cd.reduce((a, c) => a + T.num(c.durationSec), 0) / 60)
     };
   }
+  function benchInfo() {
+    const best = T.benchBest(S().workouts);
+    return { best, rank: T.benchRank(best.e1rm, unit()) };
+  }
+  function benchLede(b) {
+    const bw = S().settings.bodyKg;
+    if (!b.best.e1rm) return 'Rank: <b>NPC</b>. No bench logged yet. Log a Barbell Bench Press set (12 reps or fewer) to get ranked. First question in any gym: what do you bench?';
+    return 'Rank: <b>' + esc(b.rank.name) + '</b>. ' + esc(b.rank.line) + ' Bench ' + esc(wDisp(b.best.e1rm)) + ' ' + esc(unit()) + ' e1RM (' + T.fmtNum(b.best.e1rm / bw, 2) + 'x body weight).' +
+      (b.rank.next ? ' ' + esc(T.fmtNum(b.rank.toNext, 1)) + ' ' + esc(unit()) + ' more to ' + esc(b.rank.next) + ' at ' + b.rank.nextAt + ' ' + esc(unit()) + '.' : '');
+  }
+  function benchLadder(b) {
+    return '<ul class="list">' + T.BENCH_RANKS.map((r, i) => {
+      const at = b.rank.unit === 'lb' ? r.lb : r.kg;
+      const got = i <= b.rank.index;
+      return '<li><span class="badge' + (got ? '' : ' steel') + '" style="min-width:64px;justify-content:center">' + (i === 0 ? 'start' : at + ' ' + b.rank.unit) + '</span><div class="meta"><b>' + esc(r.name) + (i === b.rank.index ? ' (you)' : '') + '</b><span class="small muted">' + esc(r.line) + '</span></div>' + (got ? icon('check') : '') + '</li>';
+    }).join('') + '</ul>';
+  }
   function ring(value, target) {
     const pct = target > 0 ? Math.min(1, value / target) : 0;
     const over = target > 0 && value > target;
     const C = 2 * Math.PI * 52;
     return '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--field)" stroke-width="14"/>' +
-      '<circle cx="60" cy="60" r="52" fill="none" stroke="' + (over ? 'var(--accent)' : 'var(--steel)') + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg>';
+      (pct > 0 ? '<circle cx="60" cy="60" r="52" fill="none" stroke="' + (over ? 'var(--accent)' : 'var(--steel)') + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '"/>' : '') + '</svg>';
   }
   function renderHome() {
     const s = S();
     const tot = T.dayTotals(s.foods, T.dateKey(Date.now()));
     const tg = s.settings.targets;
-    const rank = T.rankFor(s.workouts.length);
+    const b = benchInfo();
     const streak = T.streakDays(s.workouts.map((w) => w.startedAt).concat(s.cardio.map((c) => c.startedAt)), Date.now());
     const wk = weekStats();
     const left = Math.round(tg.kcal - tot.kcal);
@@ -216,8 +234,8 @@
     if (s.cardioActive) html += '<a class="banner" href="#cardio" style="background:var(--steel);margin-top:10px">' + icon('cardio') + '<span>' + esc(T.cardioType(s.cardioActive.type).name) + (T.isPaused(s.cardioActive.clock) ? ' (paused)' : ' in progress') + '</span><span class="num" data-clock="cardio">0:00</span></a>';
     html += '<section class="card" style="margin-top:' + (s.active || s.cardioActive ? '14px' : '0') + '"><div class="hero"><div>' +
       '<h1>' + esc(greeting()) + '</h1>' +
-      '<p class="lede">Rank: <b>' + esc(rank.name) + '</b>. ' + esc(rank.line) + (rank.next ? ' ' + rank.toNext + ' more session' + (rank.toNext === 1 ? '' : 's') + ' to ' + esc(rank.next) + '.' : '') + '</p>' +
-      '<div class="row"><span class="badge">' + streak + ' day streak</span><span class="badge steel">' + s.workouts.length + ' sessions logged</span></div></div>' +
+      '<p class="lede">' + benchLede(b) + '</p>' +
+      '<div class="row"><span class="badge">Bench ' + (b.best.e1rm ? esc(wLabel(b.best.e1rm)) : 'unranked') + '</span><span class="badge steel">' + streak + ' day streak</span><span class="badge steel">' + s.workouts.length + ' session' + (s.workouts.length === 1 ? '' : 's') + '</span></div></div>' +
       '<div class="ring">' + ring(tot.kcal, tg.kcal) + '<div class="center"><b>' + Math.round(Math.abs(left)) + '</b><span class="tiny muted">' + (left >= 0 ? 'kcal left' : 'kcal over') + '</span></div></div></div></section>';
     html += '<section class="card"><h2>Today\'s fuel</h2>' + macroBars(tot, tg) + '<p class="small muted" style="margin:10px 0 0">' + esc(fuelLine(tot, tg)) + '</p></section>';
     html += '<div class="section-title"><h2>Quick start</h2></div><div class="quick">' +
@@ -234,7 +252,7 @@
     if (last) {
       html += '<div class="section-title"><h2>Last session</h2><a href="#progress" class="small">History</a></div>' + workoutRow(last, true);
     } else {
-      html += '<div class="card empty" style="margin-top:14px"><b>It\'s never over.</b>Start your first SBL session and begin the ascension.</div>';
+      html += '<div class="card empty" style="margin-top:14px"><b>It\'s never over.</b>Start SBL Bench Day, log your bench and get ranked.</div>';
     }
     return html;
   }
@@ -251,9 +269,9 @@
   }
   function fuelLine(tot, tg) {
     if (tot.kcal === 0) return 'Nothing logged yet. Scan your first plate.';
-    if (tot.protein < tg.protein * 0.8) return 'Protein maxxing needed: ' + Math.round(tg.protein - tot.protein) + ' g to go. Paneer, dal, eggs, chicken, whey.';
-    if (tot.kcal > tg.kcal * 1.08) return 'Over target today. No cortisol spike, tomorrow we are so back.';
-    return 'Macros looking locked in. Foodmaxxing done right.';
+    if (tot.protein < tg.protein * 0.8) return 'Protein maxxing needed: ' + Math.round(tg.protein - tot.protein) + ' g to go. Your bench is built in the kitchen: paneer, dal, eggs, chicken, whey.';
+    if (tot.kcal > tg.kcal * 1.08) return 'Over target today. Call it a bench bulk. Tomorrow we are so back.';
+    return 'Macros locked in. Your bench says thank you.';
   }
   function nextRoutine() {
     const rs = S().routines;
@@ -268,7 +286,7 @@
   function renderLift() {
     if (S().active) return renderActive();
     const s = S();
-    let html = '<h1>Lift</h1><p class="muted">Science-based lifting: low volume, stretch-focused, 4-8 reps at 0-2 reps in reserve. Mog your last session.</p>';
+    let html = '<h1>Lift</h1><p class="muted">Science-based lifting: low volume, stretch-focused, 4-8 reps at 0-2 reps in reserve. Your rank comes from your bench press, so log it.</p>';
     html += '<div class="quick" style="margin-top:12px"><button class="btn primary" data-act="start-empty">' + icon('plus') + 'Empty workout</button><button class="btn" data-act="open-library">' + icon('list') + 'Exercise library</button></div>';
     html += '<div class="section-title"><h2>Routines</h2><button class="btn sm" data-act="new-routine">' + icon('plus') + 'New</button></div>';
     if (!s.routines.length) html += '<div class="card empty"><b>No routines</b>Create one, or restore the SBL presets in Settings.</div>';
@@ -306,7 +324,8 @@
         exercises: routine ? routine.exercises.map((e) => makeExercise(e.exId, e.sets, e.reps, e.rest)) : []
       };
     });
-    toast(routine ? 'Session started. Time to ascend.' : 'Empty session started. Add exercises.');
+    const hasBench = routine && routine.exercises.some((e) => T.BENCH_IDS.indexOf(e.exId) >= 0);
+    toast(hasBench ? 'Bench day. Unrack with aura.' : routine ? 'Session started. Time to ascend.' : 'Empty session started. Add exercises.');
     go('lift');
   }
 
@@ -409,20 +428,27 @@
     };
     const prior = S().workouts.slice();
     const prs = T.findPRs(w, prior);
+    const benchBefore = T.benchBest(prior).e1rm;
     w.prs = prs.length;
     store.commit((s) => { s.workouts.push(w); s.active = null; });
     render();
-    showSummary(w, prs);
+    showSummary(w, prs, benchBefore);
   }
-  function showSummary(w, prs) {
-    const rank = T.rankFor(S().workouts.length);
+  function showSummary(w, prs, benchBefore) {
+    const rankBefore = T.benchRank(benchBefore || 0, unit());
+    const b = benchInfo();
+    const rank = b.rank;
+    const benchPR = b.best.e1rm > (benchBefore || 0) + 0.01;
+    const rankUp = rank.index > rankBefore.index;
+    const benchLine = rankUp ? '<div class="paused-note">RANKED UP: ' + esc(rank.name) + '. ' + esc(rank.line) + '</div>' :
+      benchPR ? '<div class="paused-note">NEW BENCH PR: ' + esc(wLabel(b.best.e1rm)) + ' e1RM. You mog.</div>' : '';
     const prList = prs.map((p) => '<li><div class="meta"><b>' + esc(exById(p.exId).name) + '</b><span class="small muted">' +
       (p.kind === 'weight' ? 'Heaviest weight: ' + esc(wLabel(p.value)) : p.kind === 'e1rm' ? 'Best estimated 1RM: ' + esc(wLabel(p.value)) : 'Most reps: ' + p.value) + '</span></div><span class="badge">PR</span></li>').join('');
     openModal(head('Session locked in') +
       '<p>' + (prs.length ? 'You mogged your past self with ' + prs.length + ' PR' + (prs.length === 1 ? '' : 's') + '. Gains maxxing confirmed.' : 'Solid work. Consistency is how you ascend.') + '</p>' +
       '<div class="stats" style="margin:12px 0"><div class="stat"><b>' + esc(T.fmtDurationWords(w.durationSec)) + '</b><span>time</span></div><div class="stat"><b>' + esc(volLabel(T.workoutVolume(w))) + '</b><span>volume</span></div><div class="stat"><b>' + T.workoutSetCount(w) + '</b><span>work sets</span></div></div>' +
-      (prList ? '<ul class="list">' + prList + '</ul>' : '') +
-      '<p class="small muted">Rank: ' + esc(rank.name) + '. ' + esc(rank.line) + '</p>' +
+      benchLine + (prList ? '<ul class="list">' + prList + '</ul>' : '') +
+      '<p class="small muted" style="margin-top:10px">' + benchLede(b) + '</p>' +
       '<div class="row end" style="margin-top:12px"><button class="btn" data-act="save-as-routine" data-id="' + esc(w.id) + '">Save as routine</button><button class="btn primary" data-act="close-modal">Done</button></div>', { label: 'Workout summary' });
   }
 
@@ -502,7 +528,7 @@
   function renderCardio() {
     const s = S();
     const ca = s.cardioActive;
-    let html = '<h1>Cardio</h1><p class="muted">Cardiomaxxing: runs, rides, swims and more. Lean is the new mog.</p>';
+    let html = '<h1>Cardio</h1><p class="muted">Cardiomaxxing: runs, rides, swims and more. Relax, it will not kill your bench.</p>';
     if (ca) {
       const paused = T.isPaused(ca.clock);
       html += '<section class="card' + (paused ? ' paused' : '') + '"><div class="row between"><h2 style="margin:0">' + esc(T.cardioType(ca.type).name) + '</h2>' + (paused ? '<span class="badge">Paused</span>' : '<span class="badge ok">Live</span>') + '</div>' +
@@ -583,7 +609,7 @@
     const tot = T.dayTotals(s.foods, key);
     const tg = s.settings.targets;
     const isToday = key === T.dateKey(Date.now());
-    let html = '<h1>Fuel</h1><p class="muted">Foodmaxxing with an AI scanner tuned for Indian food: thalis, rotis, ghee, the lot.</p>';
+    let html = '<h1>Fuel</h1><p class="muted">Foodmaxxing with an AI scanner tuned for Indian food: thalis, rotis, ghee, the lot. Bench is built in the kitchen.</p>';
     html += '<div class="row between" style="margin:12px 0"><button class="icon-btn" data-act="day-prev" aria-label="Previous day">' + icon('left') + '</button><h2 style="margin:0">' + esc(dayLabel(key)) + '</h2>' +
       '<button class="icon-btn" data-act="day-next" aria-label="Next day"' + (isToday ? ' disabled' : '') + '>' + icon('right') + '</button></div>';
     html += '<section class="card">' + macroBars(tot, tg) + '<p class="small muted" style="margin:10px 0 0">' + esc(fuelLine(tot, tg)) + ' Fibre ' + Math.round(tot.fiber) + ' g.</p></section>';
@@ -772,7 +798,7 @@
   // ---------- PROGRESS ----------
   function renderProgress() {
     const tabs = [['history', 'History'], ['exercises', 'Exercises'], ['body', 'Body weight']];
-    let html = '<h1>Progress</h1><p class="muted">Receipts of the ascension.</p><div class="seg" role="group" aria-label="Progress view" style="margin:12px 0">' +
+    let html = '<h1>Progress</h1><p class="muted">Receipts of the ascension. Next time someone asks what you bench, show them this.</p><div class="seg" role="group" aria-label="Progress view" style="margin:12px 0">' +
       tabs.map(([v, l]) => '<button data-act="prog-tab" data-v="' + v + '" aria-pressed="' + (ui.progTab === v) + '">' + l + '</button>').join('') + '</div>';
     if (ui.progTab === 'history') html += progHistory();
     else if (ui.progTab === 'exercises') html += progExercises();
@@ -781,9 +807,13 @@
   }
   function progHistory() {
     const s = S();
+    const b = benchInfo();
+    let benchCard = '<section class="card"><h2>Bench press rank</h2><p class="small">' + benchLede(b) + '</p>' +
+      (b.best.e1rm ? '<p class="small muted">Best set: ' + esc(wLabel(b.best.weight)) + ' x ' + b.best.reps + ' on ' + esc(fmtDate(b.best.t)) + '. Ranks use estimated 1RM from Barbell or Paused Bench Press sets of 12 reps or fewer.</p>' : '') +
+      '<details><summary class="small">The bench ladder</summary>' + benchLadder(b) + '</details></section>';
     const buckets = T.weeklyBuckets(s.workouts, (w) => w.startedAt, (w) => T.workoutVolume(w), 8, Date.now());
     const max = Math.max(1, ...buckets.map((b) => b.value));
-    let html = '<section class="card"><h2>Weekly volume</h2><div class="vbars" role="img" aria-label="Volume per week for the last 8 weeks">' + buckets.map((b, i) => {
+    let html = benchCard + '<section class="card"><h2>Weekly volume</h2><div class="vbars" role="img" aria-label="Volume per week for the last 8 weeks">' + buckets.map((b, i) => {
       const d = new Date(b.start);
       return '<div class="' + (i === buckets.length - 1 ? 'now' : '') + '"><span class="num">' + (b.value ? esc(volLabel(b.value).replace(' ' + unit(), '')) : '') + '</span><i style="height:' + ((b.value / max) * 100).toFixed(1) + '%"></i><span>' + d.getDate() + '/' + (d.getMonth() + 1) + '</span></div>';
     }).join('') + '</div><p class="tiny muted" style="margin:8px 0 0">Weeks start on Monday. Volume is weight x reps of work sets, in ' + esc(unit()) + '.</p></section>';
@@ -956,7 +986,7 @@
         if (left <= 0 && s.active.rest.pausedLeft == null) {
           store.commit((st) => { st.active.rest = null; });
           buzz([200, 100, 200]); beep();
-          toast('Rest over. Back to mogging.');
+          toast('Rest over. Back under the bar.');
           if (view === 'lift' && !modalOpen()) refreshActiveHead();
         }
       }
@@ -1288,7 +1318,7 @@
       const ok = await confirmBox('Reset everything?', 'Deletes all workouts, cardio, food logs, routines and settings. Export first if you want a backup.', 'Delete everything', true);
       if (!ok) return;
       store.replaceAll(window.TSL_STORE.defaults());
-      toast('Fresh start. NPC arc begins again.'); go('home');
+      toast('Fresh start. NPC arc begins again. Go bench.'); go('home');
     }
   };
   function captureRoutineName() {

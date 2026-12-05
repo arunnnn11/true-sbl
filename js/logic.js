@@ -409,21 +409,51 @@
   }
 
   // ---- slang / ranks ----
-  const RANKS = [
-    { min: 0, name: 'NPC', line: 'Everyone starts here. Log one session to start ascending.' },
-    { min: 1, name: 'Gym rookie', line: 'First rep logged. The ascension has begun.' },
-    { min: 5, name: 'Normie', line: 'Consistency loading. Keep stacking sessions.' },
-    { min: 15, name: 'Chadlite', line: 'Frame is filling out. People are noticing.' },
-    { min: 40, name: 'Chad', line: 'Certified mogger. Stay locked in.' },
-    { min: 100, name: 'Gigachad', line: 'Final form. You mog the whole gym.' }
+  // ---- bench press ranks (plate milestones: 20 kg plates / 45 lb plates) ----
+  const BENCH_IDS = ['barbell-bench', 'paused-bench'];
+  const BENCH_RANKS = [
+    { kg: 0, lb: 0, name: 'NPC', line: 'No bench logged yet. The first question in every gym is "what do you bench?"' },
+    { kg: 40, lb: 95, name: 'Bar Bender', line: 'The bar is moving. Every bench god started here.' },
+    { kg: 60, lb: 135, name: 'Plate Club', line: 'One plate a side. You are officially a bencher.' },
+    { kg: 80, lb: 185, name: 'Chadlite', line: 'Chest is filling the shirt. The bench queue is noticing.' },
+    { kg: 100, lb: 225, name: 'Chad', line: 'Two plates. You mog the whole bench queue.' },
+    { kg: 140, lb: 315, name: 'Gigachad', line: 'Three plates. The gym goes quiet when you unrack.' },
+    { kg: 180, lb: 405, name: 'Ascended', line: 'Four plates. Final form. Bench god status.' }
   ];
-  function rankFor(sessions) {
-    let r = RANKS[0];
-    RANKS.forEach((x) => { if (sessions >= x.min) r = x; });
-    const idx = RANKS.indexOf(r);
-    const next = RANKS[idx + 1] || null;
-    return { name: r.name, line: r.line, next: next ? next.name : null, toNext: next ? next.min - sessions : 0, index: idx };
+  // Best bench estimated 1RM from work sets of 12 reps or fewer (higher reps overestimate).
+  function benchBest(workouts) {
+    const best = { e1rm: 0, weight: 0, reps: 0, t: 0 };
+    (workouts || []).forEach((w) => {
+      (w.exercises || []).forEach((ex) => {
+        if (BENCH_IDS.indexOf(ex.exId) < 0) return;
+        workSets(ex).forEach((st) => {
+          const r = num(st.reps), wt = num(st.weight);
+          if (r > 12 || wt <= 0) return;
+          const e = e1rm(wt, r);
+          if (e > best.e1rm) { best.e1rm = e; best.weight = wt; best.reps = r; best.t = w.startedAt; }
+        });
+      });
+    });
+    return best;
   }
+  // unit decides which plate ladder is used (kg: 60/100/140, lb: 135/225/315)
+  function benchRank(e1rmKg, unit) {
+    const useLb = unit === 'lb';
+    const v = useLb ? e1rmKg / KG_PER_LB : e1rmKg;
+    const key = useLb ? 'lb' : 'kg';
+    let idx = 0;
+    BENCH_RANKS.forEach((r, i) => { if (v + 1e-9 >= r[key] && (i === 0 || v > 0)) idx = i; });
+    const r = BENCH_RANKS[idx], next = BENCH_RANKS[idx + 1] || null;
+    return {
+      name: r.name, line: r.line, index: idx,
+      next: next ? next.name : null,
+      nextAt: next ? next[key] : 0,
+      toNext: next ? Math.max(0.1, Math.round((next[key] - v) * 10) / 10) : 0,
+      unit: key
+    };
+  }
+  // Kept for older callers: rank by bench using kg ladder.
+  function rankFor(e1rmKg) { return benchRank(num(e1rmKg), 'kg'); }
 
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -439,7 +469,7 @@
     dateKey, monthKey, parseDateKey, startOfDay, startOfWeek, addDays, streakDays, weeklyBuckets,
     CARDIO_TYPES, cardioType, cardioMet, cardioCalories, paceSec, fmtPace,
     macroKcal, scaleItem, sumItems, dayTotals, bmr, targets, ACTIVITY,
-    extractJson, normalizeAI, RANKS, rankFor, escapeHtml
+    extractJson, normalizeAI, BENCH_IDS, BENCH_RANKS, benchBest, benchRank, rankFor, escapeHtml
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TSL = api;

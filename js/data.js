@@ -12,7 +12,8 @@
     { id: 'pec-deck', name: 'Pec Deck', muscle: 'Chest', equip: 'Machine', sbl: true, cue: 'Big stretch at the back, squeeze in front.' },
     { id: 'weighted-dip', name: 'Weighted Dip', muscle: 'Chest', equip: 'Bodyweight', sbl: true, cue: 'Lean forward, sink deep, control the bottom.' },
     { id: 'deficit-pushup', name: 'Deficit Push-up', muscle: 'Chest', equip: 'Bodyweight', sbl: true, cue: 'Hands on plates, chest below hand level.' },
-    { id: 'barbell-bench', name: 'Barbell Bench Press', muscle: 'Chest', equip: 'Barbell', sbl: false, cue: 'Shoulder blades pinned, bar to lower chest.' },
+    { id: 'barbell-bench', name: 'Barbell Bench Press', muscle: 'Chest', equip: 'Barbell', sbl: false, cue: 'The rank lift. Shoulder blades pinned, touch the lower chest, drive. What do you bench?' },
+    { id: 'paused-bench', name: 'Paused Bench Press', muscle: 'Chest', equip: 'Barbell', sbl: false, cue: 'One second dead stop on the chest. Counts for your bench rank.' },
     { id: 'db-incline-press', name: 'Incline Dumbbell Press', muscle: 'Chest', equip: 'Dumbbell', sbl: false, cue: 'Deep stretch at the bottom.' },
     // Back
     { id: 'lat-pulldown', name: 'Lat Pulldown', muscle: 'Back', equip: 'Cable', sbl: true, cue: 'Full hang at the top, elbows to hips.' },
@@ -66,6 +67,9 @@
 
   const R = (exId, sets, reps, rest) => ({ exId, sets, reps: reps || '4-8', rest: rest || 150 });
   const ROUTINES = [
+    { id: 'sbl-bench-day', name: 'SBL Bench Day', note: 'Bench first while fresh, then SBL accessories for chest, triceps and shoulders. This is where ranks are earned.', exercises: [
+      R('barbell-bench', 3, '3-6', 180), R('incline-smith-press', 2), R('cable-fly-low-high', 2, '6-10', 90), R('overhead-cable-ext', 2, '6-10', 90), R('cable-lateral-raise', 2, '6-10', 90)
+    ] },
     { id: 'sbl-upper-a', name: 'SBL Upper A', note: 'Low volume, high intensity. 0-2 reps in reserve on every work set.', exercises: [
       R('machine-chest-press', 3), R('chest-supported-tbar', 3), R('lat-pulldown', 2), R('cable-lateral-raise', 3, '6-10', 90), R('bayesian-curl', 2, '6-10', 90), R('overhead-cable-ext', 2, '6-10', 90)
     ] },

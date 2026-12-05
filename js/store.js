@@ -11,7 +11,7 @@
 
   function defaults() {
     return {
-      v: 1,
+      v: 2,
       updatedAt: 0,
       settings: {
         unit: 'kg', dist: 'km', restSec: 150, bodyKg: 70, region: 'any', style: 'home', sblOnly: false,
@@ -46,6 +46,12 @@
     out.routines = out.routines.filter((r) => r && r.id && Array.isArray(r.exercises));
     if (out.active && (!out.active.clock || !Array.isArray(out.active.exercises))) out.active = null;
     if (out.cardioActive && !out.cardioActive.clock) out.cardioActive = null;
+    // v2: bench press ranks arrived; give existing users the Bench Day routine once.
+    if ((out.v || 1) < 2) {
+      const bench = D.ROUTINES.find((r) => r.id === 'sbl-bench-day');
+      if (bench && !out.routines.some((r) => r.id === bench.id)) out.routines.unshift(Object.assign(JSON.parse(JSON.stringify(bench)), { builtin: true }));
+      out.v = 2;
+    }
     return out;
   }
 

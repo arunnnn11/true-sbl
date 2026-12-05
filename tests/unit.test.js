@@ -161,12 +161,28 @@ test('AI reply parsing is tolerant and safe', () => {
   assert.equal(T.escapeHtml('<b a="1">&\''), '&lt;b a=&quot;1&quot;&gt;&amp;&#39;');
 });
 
-test('ranks progress with sessions', () => {
-  assert.equal(T.rankFor(0).name, 'NPC');
-  assert.equal(T.rankFor(1).name, 'Gym rookie');
-  assert.equal(T.rankFor(15).name, 'Chadlite');
-  assert.equal(T.rankFor(14).toNext, 1);
-  assert.equal(T.rankFor(500).next, null);
+test('ranks come from best bench press e1RM on plate milestones', () => {
+  assert.equal(T.benchRank(0, 'kg').name, 'NPC');
+  assert.equal(T.benchRank(39.9, 'kg').name, 'NPC');
+  assert.equal(T.benchRank(40, 'kg').name, 'Bar Bender');
+  assert.equal(T.benchRank(60, 'kg').name, 'Plate Club');
+  assert.equal(T.benchRank(100, 'kg').name, 'Chad');
+  assert.equal(T.benchRank(140, 'kg').name, 'Gigachad');
+  assert.equal(T.benchRank(200, 'kg').name, 'Ascended');
+  assert.equal(T.benchRank(200, 'kg').next, null);
+  const r = T.benchRank(92.5, 'kg');
+  assert.equal(r.name, 'Chadlite'); assert.equal(r.next, 'Chad'); assert.equal(r.toNext, 7.5); assert.equal(r.nextAt, 100);
+  assert.equal(T.benchRank(225 * T.KG_PER_LB, 'lb').name, 'Chad', '225 lb = two 45 lb plates');
+  assert.equal(T.benchRank(100, 'lb').name, 'Chadlite', '100 kg = 220.5 lb, under 225');
+  assert.equal(T.benchRank(102, 'lb').toNext, 0.1);
+  const ws = [
+    { startedAt: 1, exercises: [{ exId: 'barbell-bench', sets: [{ weight: 80, reps: 5, done: true }, { weight: 40, reps: 20, done: true }, { weight: 120, reps: 1, done: false }, { weight: 90, reps: 1, type: 'warmup', done: true }] }] },
+    { startedAt: 2, exercises: [{ exId: 'paused-bench', sets: [{ weight: 85, reps: 2, done: true }] }, { exId: 'machine-chest-press', sets: [{ weight: 200, reps: 5, done: true }] }] }
+  ];
+  const b = T.benchBest(ws);
+  assert.equal(Math.round(b.e1rm * 10) / 10, 93.3, '80x5 is the best; machine press, warm-ups, unticked and 20-rep sets ignored');
+  assert.equal(b.t, 1);
+  assert.equal(T.benchBest([]).e1rm, 0);
 });
 
 test('built-in data is consistent', () => {
@@ -180,6 +196,9 @@ test('built-in data is consistent', () => {
   D.ROUTINES.forEach((r) => r.exercises.forEach((x) => {
     assert.ok(ids.has(x.exId), r.id + ' references unknown ' + x.exId);
     assert.ok(x.sets >= 1 && x.sets <= 4);
+  }));
+  assert.equal(D.ROUTINES[0].exercises[0].exId, 'barbell-bench');
+  D.ROUTINES.forEach((r) => r.exercises.forEach(() => {
   }));
   const fids = new Set();
   D.FOODS.forEach((f) => {
@@ -208,6 +227,14 @@ test('store splits state into monthly docs and back', () => {
   assert.ok(JSON.stringify(docs.core).length < 256 * 1024);
 });
 
+test('existing users get the Bench Day routine once (v2 migration)', () => {
+  const old = ST.sanitize({ v: 1, routines: [{ id: 'mine', name: 'Mine', exercises: [] }] });
+  assert.equal(old.v, 2);
+  assert.deepEqual(old.routines.map((r) => r.id), ['sbl-bench-day', 'mine']);
+  const deleted = ST.sanitize({ v: 2, routines: [{ id: 'mine', name: 'Mine', exercises: [] }] });
+  assert.deepEqual(deleted.routines.map((r) => r.id), ['mine'], 'not re-added after the user deletes it');
+});
+
 test('sanitize repairs broken saved data', () => {
   const s = ST.sanitize({ settings: { unit: 'lb' }, workouts: [null, { id: 'x' }, { id: 'y', exercises: [] }], foods: 'bad', active: { name: 'broken' } });
   assert.equal(s.settings.unit, 'lb');
@@ -215,7 +242,7 @@ test('sanitize repairs broken saved data', () => {
   assert.equal(s.workouts.length, 1);
   assert.deepEqual(s.foods, []);
   assert.equal(s.active, null);
-  assert.equal(ST.sanitize(null).v, 1);
+  assert.equal(ST.sanitize(null).v, 2);
 });
 
 test('AI prompt covers Indian cuisine specifics and video handling', () => {
