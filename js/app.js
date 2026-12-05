@@ -13,7 +13,7 @@
   const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['snacks', 'Snacks'], ['dinner', 'Dinner']];
   const REGIONS = [['any', 'Any / mixed'], ['North Indian', 'North Indian'], ['South Indian', 'South Indian'], ['West Indian (Gujarati, Maharashtrian)', 'West Indian'], ['East Indian (Bengali, Odia, Bihari)', 'East Indian'], ['North-East Indian', 'North-East Indian']];
 
-  const APP_VERSION = '12 (5 Dec)';
+  const APP_VERSION = '13 (5 Dec)';
   const inClaude = !!(window.claude && typeof window.claude.use === 'function');
   let sampleFn = null, sampleLimits = null;
   let view = 'home';
@@ -173,6 +173,7 @@
   }
 
   function render() {
+    applyTheme();
     observers.forEach((o) => o.disconnect());
     observers = [];
     renderTabs();
@@ -1253,7 +1254,7 @@
       '<div class="grid2" style="margin-top:12px"><label class="f">Body weight (' + esc(s.unit) + ')<input type="number" id="st-bw" inputmode="decimal" min="20" step="any" value="' + esc(wDisp(s.bodyKg)) + '"></label>' +
       '<label class="f">Default rest (s)<input type="number" id="st-rest" inputmode="numeric" min="0" max="900" step="15" value="' + esc(s.restSec) + '"></label></div>' +
       '<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" id="st-sbl"' + (s.sblOnly ? ' checked' : '') + '> Show only the SBL set in the exercise picker by default</label></section>' +
-      lockSection() +
+      themeSection() + lockSection() +
       '<section class="card"><h3>Nutrition targets</h3><div class="grid4" style="margin-top:10px"><label class="f">kcal<input type="number" id="tg-kcal" min="0" value="' + esc(tg.kcal) + '"></label><label class="f">Protein g<input type="number" id="tg-p" min="0" value="' + esc(tg.protein) + '"></label><label class="f">Carbs g<input type="number" id="tg-c" min="0" value="' + esc(tg.carbs) + '"></label><label class="f">Fat g<input type="number" id="tg-f" min="0" value="' + esc(tg.fat) + '"></label></div>' +
       '<details style="margin-top:10px"><summary>Calculate from my stats</summary><div class="grid3" style="margin-top:8px"><label class="f">Sex<select id="pf-sex"><option value="male">Male</option><option value="female">Female</option></select></label><label class="f">Age<input type="number" id="pf-age" min="10" max="100" value="' + esc(p.age) + '"></label><label class="f">Height cm<input type="number" id="pf-cm" min="100" max="250" value="' + esc(p.cm) + '"></label></div>' +
       '<div class="grid2" style="margin-top:8px"><label class="f">Activity<select id="pf-act"><option value="sedentary">Desk job, no training</option><option value="light">Light (1-2 sessions)</option><option value="moderate">Moderate (3-4 sessions)</option><option value="active">Active (5-6 sessions)</option><option value="athlete">Athlete (2x a day)</option></select></label>' +
@@ -1267,6 +1268,17 @@
       '<p class="tiny muted" style="margin-top:10px">App version ' + APP_VERSION + '</p>' +
       '<div class="row end" style="margin-top:14px"><button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" data-act="save-settings">Save settings</button></div>', { label: 'Settings', noFocus: true });
     $('#pf-sex').value = p.sex; $('#pf-act').value = p.activity; $('#pf-goal').value = p.goal;
+  }
+  function applyTheme() {
+    const t = S().settings.theme === 'ice' ? 'ice' : 'mono';
+    if (t === 'ice') document.documentElement.dataset.theme = 'ice'; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('truesbl:theme', t); } catch (e) { /* ignore */ }
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t === 'ice' ? '#060a13' : '#000000');
+  }
+  function themeSection() {
+    const t = S().settings.theme === 'ice' ? 'ice' : 'mono';
+    const opt = (v, name, cols) => '<button class="theme-opt" data-act="set-theme" data-v="' + v + '" aria-pressed="' + (t === v) + '"><i aria-hidden="true">' + cols.map((c) => '<b style="background:' + c + '"></b>').join('') + '</i>' + name + '</button>';
+    return '<section class="card"><h3>Theme</h3><div class="themes">' + opt('mono', 'Monochrome', ['#000', '#1a1a1a', '#8a8a8a', '#fff']) + opt('ice', 'Navy & Ice', ['#060a13', '#1a2436', '#4a7ca9', '#9cd3ff']) + '</div></section>';
   }
   function lockSection() {
     let on = false; try { on = localStorage.getItem(LOCK_KEY) === '1'; } catch (e) { /* ignore */ }
@@ -1646,6 +1658,7 @@
       else showEditor();
     },
     // settings
+    'set-theme': (el) => { store.commit((s2) => { s2.settings.theme = el.dataset.v; }); applyTheme(); render(); openSettings(); },
     'set-unit': (el) => { store.commit((s) => { s.settings.unit = el.dataset.v; }); render(); openSettings(); },
     'set-dist': (el) => { store.commit((s) => { s.settings.dist = el.dataset.v; }); render(); openSettings(); },
     'calc-targets': () => {

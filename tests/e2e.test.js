@@ -609,7 +609,7 @@ test('body weight log feeds cardio estimates; dark mode and 320px width render',
   assert.equal(await page.inputValue('#cf-kcal'), String(Math.round(9.8 * 79)));
   await page.click('.modal [data-act="close-modal"]');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  assert.equal(bg, 'rgb(10, 10, 11)');
+  assert.equal(bg, 'rgb(0, 0, 0)');
   for (const v of ['home', 'lift', 'fuel']) { await page.click('#tabs a[href="#' + v + '"]'); await noOverflow(page); }
   await tab(page, 'lift');
   await page.click('[data-act="start-empty"]');
@@ -816,6 +816,24 @@ test('profile, statistics, calendar and monthly report', async () => {
   await page.click('.modal [data-act="rep-metric"][data-v="volume"]');
   assert.equal(await page.getAttribute('.modal [data-act="rep-metric"][data-v="volume"]', 'aria-pressed'), 'true');
   await noOverflow(page);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('theme switch: Monochrome and Navy & Ice, remembered after reload', async () => {
+  const { ctx, page, errors } = await newPage({ hash: '#home' });
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.equal(await bg(), 'rgb(0, 0, 0)');
+  await page.click('#settings-btn');
+  await page.click('[data-act="set-theme"][data-v="ice"]');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'ice');
+  assert.equal(await bg(), 'rgb(6, 10, 19)');
+  assert.equal(await page.getAttribute('[data-act="set-theme"][data-v="ice"]', 'aria-pressed'), 'true');
+  await page.reload(); await page.waitForSelector('#tabs a');
+  assert.equal(await bg(), 'rgb(6, 10, 19)');
+  await page.click('#settings-btn');
+  await page.click('[data-act="set-theme"][data-v="mono"]');
+  assert.equal(await bg(), 'rgb(0, 0, 0)');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
