@@ -193,9 +193,11 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 @media (max-width:380px){.quick{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.ring{margin:0 auto}}
 /* rank path */
 .badge.rank{background:#15110f;color:#f3efe8}
-.rank-path{background:radial-gradient(120% 60% at 50% 0%,#1d2230 0%,#0d0c0b 70%);border-radius:16px;padding:6px 4px;margin:10px 0 4px;color:#f3efe8}
-.rank-path svg{display:block;width:100%;height:auto;max-width:420px;margin:0 auto}
-.rp-track{fill:none;stroke:#3a352f;stroke-width:4;stroke-dasharray:2 8;stroke-linecap:round}
+.rank-path{background:#0a0f22;border-radius:16px;overflow:hidden;margin:10px 0 4px;color:#f3efe8}
+.rank-path svg{display:block;width:100%;height:auto;max-width:460px;margin:0 auto}
+.rank-path text{paint-order:stroke;stroke:#0b0e1a;stroke-width:3px;stroke-linejoin:round}
+.rp-flag line{stroke:#e6ecf6;stroke-width:2}.rp-flag path{fill:#ff5a3c}
+.rp-track{fill:none;stroke:#6d6a78;stroke-width:4;stroke-dasharray:2 8;stroke-linecap:round}
 .rp-done{fill:none;stroke:#ff5a3c;stroke-width:4;stroke-linecap:round}
 .rp-node circle{fill:#26221e;stroke:#3a352f;stroke-width:2}
 .rp-node.done circle{fill:#ff5a3c;stroke:#ff5a3c}

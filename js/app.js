@@ -13,7 +13,7 @@
   const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['snacks', 'Snacks'], ['dinner', 'Dinner']];
   const REGIONS = [['any', 'Any / mixed'], ['North Indian', 'North Indian'], ['South Indian', 'South Indian'], ['West Indian (Gujarati, Maharashtrian)', 'West Indian'], ['East Indian (Bengali, Odia, Bihari)', 'East Indian'], ['North-East Indian', 'North-East Indian']];
 
-  const APP_VERSION = '8 (5 Dec)';
+  const APP_VERSION = '9 (5 Dec)';
   const inClaude = !!(window.claude && typeof window.claude.use === 'function');
   let sampleFn = null, sampleLimits = null;
   let view = 'home';
@@ -224,13 +224,25 @@
     const what = r.type === 'reps' ? 'Best ' + info.best.value + ' reps' : r.type === 'bw' ? 'e1RM ' + T.fmtNum(info.shown, 1) + ' ' + u + ' incl. body weight' : 'e1RM ' + T.fmtNum(info.shown, 1) + ' ' + u;
     return what + '. ' + (r.next ? T.fmtNum(r.toNext, 1) + ' ' + u + ' more to ' + r.next + ' at ' + r.nextAt + ' ' + u + '.' : 'Top of the ladder. Nothing left to mog.');
   }
-  // The climb: tiers from Sub5 (bottom) to True Adam (top), you on your tier, the next one glowing above.
+  // The climb: a night mountain, Sub5 at the base, True Adam at the summit. You on your tier, the next one glowing above.
   function rankPath(index, ladder, value, unitLabel) {
-    const n = ladder.length, rowH = 64, W = 320, H = 40 + (n - 1) * rowH + 40;
-    const X = (i) => (i % 2 ? 228 : 92), Y = (i) => 40 + (n - 1 - i) * rowH;
+    const n = ladder.length, gap = 62, W = 340, H = 70 + (n - 1) * gap + 50;
+    const Y = (i) => H - 40 - i * gap;
+    const X = (i) => 170 + (i % 2 ? 1 : -1) * 100 * (1 - i / (n - 1));
     const next = index + 1 < n ? index + 1 : -1;
     const pct = next > 0 ? Math.max(0, Math.min(1, (value - ladder[index]) / (ladder[next] - ladder[index]))) : 1;
-    const seg = (i) => 'M' + X(i) + ' ' + Y(i) + ' C' + X(i) + ' ' + (Y(i) - rowH / 2) + ' ' + X(i + 1) + ' ' + (Y(i + 1) + rowH / 2) + ' ' + X(i + 1) + ' ' + Y(i + 1);
+    const seg = (i) => 'M' + X(i) + ' ' + Y(i) + ' C' + X(i) + ' ' + (Y(i) - gap / 2) + ' ' + X(i + 1) + ' ' + (Y(i + 1) + gap / 2) + ' ' + X(i + 1) + ' ' + Y(i + 1);
+    const pts = (a) => a.map((p) => p.join(',')).join(' ');
+    // scenery (scaled to the drawing height)
+    const k = H / 554, sy = (y) => Math.round(y * k);
+    let stars = '';
+    for (let i = 0; i < 38; i++) {
+      const x = (i * 97 + 31) % W, y = (i * 53 + 17) % sy(260), r = i % 5 === 0 ? 1.4 : 0.8;
+      stars += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" opacity="' + (0.35 + (i % 4) * 0.15).toFixed(2) + '"/>';
+    }
+    const back = pts([[-10, H], [-10, sy(300)], [40, sy(250)], [70, sy(275)], [110, sy(210)], [140, sy(240)], [170, sy(190)], [205, sy(230)], [245, sy(170)], [285, sy(220)], [320, sy(195)], [350, sy(230)], [350, H]]);
+    const main = pts([[-10, H], [-10, sy(470)], [40, sy(420)], [75, sy(380)], [100, sy(300)], [125, sy(230)], [150, sy(130)], [170, sy(52)], [190, sy(120)], [215, sy(200)], [240, sy(260)], [270, sy(330)], [300, sy(400)], [350, sy(450)], [350, H]]);
+    const snow = pts([[150, sy(130)], [170, sy(52)], [190, sy(120)], [181, sy(112)], [172, sy(128)], [163, sy(110)]]);
     let paths = '', nodes = '', glow = '';
     for (let i = 0; i < n - 1; i++) {
       paths += '<path d="' + seg(i) + '" class="rp-track"/>';
@@ -238,19 +250,27 @@
       else if (i === index && pct > 0) paths += '<path d="' + seg(i) + '" class="rp-done" pathLength="100" stroke-dasharray="' + (pct * 100).toFixed(1) + ' 100"/>';
     }
     if (next > 0) glow = '<circle cx="' + X(next) + '" cy="' + Y(next) + '" r="46" fill="url(#rpGlow)"/>';
+    const top = n - 1;
+    const flag = '<g class="rp-flag"><line x1="' + X(top) + '" y1="' + (Y(top) - 8) + '" x2="' + X(top) + '" y2="' + (Y(top) - 38) + '"/><path d="M' + X(top) + ' ' + (Y(top) - 38) + ' l-20 6 l20 6 z"/></g>';
     T.BENCH_RANKS.slice(0, n).forEach((r, i) => {
-      const x = X(i), y = Y(i), right = i % 2 === 0;
-      const tx = right ? x + 24 : x - 24, anchor = right ? 'start' : 'end';
+      const x = X(i), y = Y(i), right = i === top || i % 2 === 1;
+      const tx = right ? x + 22 : x - 22, anchor = right ? 'start' : 'end';
       const cls = i < index ? 'done' : i === index ? 'you' : i === next ? 'next' : 'future';
-      const at = i === 0 ? 'start' : T.fmtNum(ladder[i], 1) + ' ' + unitLabel;
+      const at = i === 0 ? 'base camp' : T.fmtNum(ladder[i], 1) + ' ' + unitLabel;
       nodes += '<g class="rp-node ' + cls + '">' +
         (i === index ? '<circle cx="' + x + '" cy="' + y + '" r="17" class="rp-ring"/><text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" class="rp-you">YOU</text>' : '<circle cx="' + x + '" cy="' + y + '" r="' + (i === next ? 11 : 8) + '"/>') +
         '<text x="' + tx + '" y="' + (y - 2) + '" text-anchor="' + anchor + '" class="rp-name">' + esc(r.name) + '</text>' +
         '<text x="' + tx + '" y="' + (y + 15) + '" text-anchor="' + anchor + '" class="rp-at">' + esc(at) + (i === next ? ' · ' + esc(T.fmtNum(Math.max(0, ladder[i] - value), 1)) + ' ' + esc(unitLabel) + ' to go' : '') + '</text></g>';
     });
     const label = 'Rank path: you are ' + T.BENCH_RANKS[index].name + (next > 0 ? ', next is ' + T.BENCH_RANKS[next].name + ' at ' + T.fmtNum(ladder[next], 1) + ' ' + unitLabel : ', top tier');
-    return '<div class="rank-path"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '"><defs><radialGradient id="rpGlow"><stop offset="0" stop-color="#d9e8ff" stop-opacity=".55"/><stop offset="1" stop-color="#d9e8ff" stop-opacity="0"/></radialGradient></defs>' +
-      glow + paths + nodes + '</svg></div>';
+    return '<div class="rank-path"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '"><defs>' +
+      '<linearGradient id="rpSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0f22"/><stop offset=".55" stop-color="#1b2140"/><stop offset="1" stop-color="#2a2238"/></linearGradient>' +
+      '<linearGradient id="rpRock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3346"/><stop offset="1" stop-color="#121318"/></linearGradient>' +
+      '<radialGradient id="rpGlow"><stop offset="0" stop-color="#d9e8ff" stop-opacity=".6"/><stop offset="1" stop-color="#d9e8ff" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#rpSky)"/>' + stars +
+      '<circle cx="46" cy="' + sy(56) + '" r="15" fill="#f4efe1" opacity=".9"/><circle cx="52" cy="' + (sy(56) - 4) + '" r="13" fill="#141a33" opacity=".85"/>' +
+      '<polygon points="' + back + '" fill="#1a1f30"/><polygon points="' + main + '" fill="url(#rpRock)"/><polygon points="' + snow + '" fill="#e6ecf6" opacity=".9"/>' +
+      glow + paths + flag + nodes + '</svg></div>';
   }
   function benchPath(b) {
     const key = b.rank.unit;
