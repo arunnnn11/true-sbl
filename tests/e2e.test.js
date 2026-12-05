@@ -241,7 +241,7 @@ test('PRs are detected on the next session and history, details, repeat and dele
   // exercises tab with chart
   await page.click('[data-act="prog-tab"][data-v="exercises"]');
   await page.waitForSelector('[data-chart="ex"] svg');
-  assert.match(await text(page, 'main'), /Personal records/);
+  assert.match(await text(page, 'main'), /Personal records/i);
   // repeat
   await page.click('[data-act="prog-tab"][data-v="history"]');
   await page.locator('[data-act="repeat-workout"]').first().click();
@@ -609,7 +609,7 @@ test('body weight log feeds cardio estimates; dark mode and 320px width render',
   assert.equal(await page.inputValue('#cf-kcal'), String(Math.round(9.8 * 79)));
   await page.click('.modal [data-act="close-modal"]');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  assert.equal(bg, 'rgb(20, 18, 16)');
+  assert.equal(bg, 'rgb(0, 0, 0)');
   for (const v of ['home', 'lift', 'fuel']) { await page.click('#tabs a[href="#' + v + '"]'); await noOverflow(page); }
   await tab(page, 'lift');
   await page.click('[data-act="start-empty"]');
@@ -762,6 +762,78 @@ test('lock-screen workout card: shows the current set, ticks from the card, clea
   await page.click('[data-act="discard-workout"]');
   await confirmOk(page);
   await page.waitForFunction(async () => (await (await navigator.serviceWorker.ready).getNotifications({ tag: 'truesbl-workout' })).length === 0, null, { timeout: 3000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('profile, statistics, calendar and monthly report', async () => {
+  const { ctx, page, errors } = await newPage({ hash: '#progress' });
+  await page.evaluate(() => {
+    const now = new Date();
+    const at = (monthsBack, day) => new Date(now.getFullYear(), now.getMonth() - monthsBack, day, 18).getTime();
+    const W = (t, exId, w, r, prs) => ({ id: 'w' + t, name: 'Session', startedAt: t, endedAt: t + 3600000, durationSec: 3600, prs: prs || 0, exercises: [{ exId, sets: [{ weight: w, reps: r, done: true, type: 'normal' }, { weight: w, reps: r, done: true, type: 'normal' }] }] });
+    window.__TSL_TEST__.store.commit((s) => {
+      s.workouts = [W(at(2, 3), 'barbell-bench', 60, 5), W(at(1, 2), 'barbell-bench', 70, 5, 1), W(at(1, 9), 'leg-press', 150, 8), W(at(1, 16), 'barbell-bench', 80, 5, 1), W(at(0, 1), 'lat-pulldown', 60, 10)];
+    });
+    window.__TSL_TEST__.render();
+  });
+  assert.match(await text(page, '#tabs a[href="#progress"]'), /Profile/i);
+  assert.match(await text(page, '.pname'), /Lifter/);
+  assert.match(await text(page, '.pstats'), /5\s*Workouts/i);
+  assert.match(await text(page, 'main'), /Dashboard/i);
+  // weekly chart metric toggle
+  await page.click('[data-act="prof-metric"][data-v="volume"]');
+  assert.equal(await page.getAttribute('[data-act="prof-metric"][data-v="volume"]', 'aria-pressed'), 'true');
+  // name from settings
+  await page.click('[data-act="open-settings"]');
+  await page.fill('#st-name', 'Arun');
+  await page.click('[data-act="save-settings"]');
+  await page.waitForFunction(() => /Arun/.test(document.querySelector('.pname').innerText));
+  // statistics
+  await page.click('[data-act="open-stats"]');
+  assert.match(await text(page, '.modal'), /Sets per muscle/i);
+  await page.click('.modal [data-act="close-modal"]');
+  // calendar
+  await page.click('[data-act="open-calendar"]');
+  assert.ok(await page.locator('.modal .cal .day').count() >= 28);
+  await page.click('.modal [data-act="close-modal"]');
+  // monthly report for last month (navigate from whatever month opens by default)
+  await page.click('[data-act="open-report"]');
+  await page.waitForSelector('.modal .sumgrid');
+  const now = new Date();
+  const lastName = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleString('en', { month: 'long' });
+  if (!(await text(page, '.modal h2')).includes(lastName)) await page.click('.modal [data-act="report-nav"][data-d="-1"]');
+  assert.match(await text(page, '.modal h2'), new RegExp(lastName));
+  const rep = await text(page, '.modal');
+  assert.match(rep, /3\s*workouts/);
+  assert.match(rep, /Workouts\s*3\s*↑ 2/);
+  assert.match(rep, /Personal records/i);
+  assert.match(rep, /Barbell Bench Press/);
+  assert.match(rep, /Top exercises/i);
+  assert.match(rep, /Barbell Bench Press\s*2 times/);
+  assert.equal(await page.locator('.modal .cal .day.on').count(), 3);
+  assert.match(rep, /Arun/);
+  await page.click('.modal [data-act="rep-metric"][data-v="volume"]');
+  assert.equal(await page.getAttribute('.modal [data-act="rep-metric"][data-v="volume"]', 'aria-pressed'), 'true');
+  await noOverflow(page);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('theme switch: Monochrome and Navy & Ice, remembered after reload', async () => {
+  const { ctx, page, errors } = await newPage({ hash: '#home' });
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.equal(await bg(), 'rgb(0, 0, 0)');
+  await page.click('#settings-btn');
+  await page.click('[data-act="set-theme"][data-v="ice"]');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'ice');
+  assert.equal(await bg(), 'rgb(6, 10, 19)');
+  assert.equal(await page.getAttribute('[data-act="set-theme"][data-v="ice"]', 'aria-pressed'), 'true');
+  await page.reload(); await page.waitForSelector('#tabs a');
+  assert.equal(await bg(), 'rgb(6, 10, 19)');
+  await page.click('#settings-btn');
+  await page.click('[data-act="set-theme"][data-v="mono"]');
+  assert.equal(await bg(), 'rgb(0, 0, 0)');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

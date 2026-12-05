@@ -13,7 +13,7 @@
   const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['snacks', 'Snacks'], ['dinner', 'Dinner']];
   const REGIONS = [['any', 'Any / mixed'], ['North Indian', 'North Indian'], ['South Indian', 'South Indian'], ['West Indian (Gujarati, Maharashtrian)', 'West Indian'], ['East Indian (Bengali, Odia, Bihari)', 'East Indian'], ['North-East Indian', 'North-East Indian']];
 
-  const APP_VERSION = '9 (5 Dec)';
+  const APP_VERSION = '13 (5 Dec)';
   const inClaude = !!(window.claude && typeof window.claude.use === 'function');
   let sampleFn = null, sampleLimits = null;
   let view = 'home';
@@ -31,11 +31,11 @@
 
   // ---------- icons ----------
   const IC = {
-    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
-    lift: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>',
-    cardio: '<circle cx="13" cy="4" r="2"/><path d="M8 21l3-6 3 2 1 4M6 12l3-3 4 1 3 3 3 1M11 15l2-5"/>',
-    fuel: '<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/>',
-    progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    home: '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5h-5v5H4z"/>',
+    lift: '<rect x="2.5" y="9.5" width="2.5" height="5" rx=".8"/><rect x="5" y="7" width="3" height="10" rx=".9"/><rect x="16" y="7" width="3" height="10" rx=".9"/><rect x="19" y="9.5" width="2.5" height="5" rx=".8"/><path d="M8 12h8"/>',
+    cardio: '<path d="M2.5 12.5h4l2-5 3.5 10 2.5-6.5 1.5 1.5h5.5"/>',
+    fuel: '<path d="M3.5 12.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 3.5c-1 1.5 1 2.5 0 4.5M13 3.5c-1 1.5 1 2.5 0 4.5"/><path d="M8 21h8"/>',
+    progress: '<path d="M3.5 19.5h17"/><path d="M5 15.5l4.5-4.5 3.5 3 6.5-7"/><path d="M15.5 7h4v4"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     play: '<path d="M7 4l13 8-13 8z"/>',
     pause: '<path d="M7 4v16M17 4v16"/>',
@@ -53,6 +53,12 @@
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
     clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+    report: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5M9 12h6M9 15.5h6M9 8.5h3"/>',
+    stats: '<path d="M4 20V11M9.5 20V5M15 20v-6.5M20.5 20V8.5"/>',
+    scale: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 9.5a5 5 0 0 1 7 0l-2.2 2.6"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    share: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5V20h14v-7.5"/>',
+    user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.3-4 4.2-6 7.5-6s6.2 2 7.5 6"/>',
     dots: '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>'
   };
   const icon = (n) => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || '') + '</svg>';
@@ -159,14 +165,15 @@
   }
 
   function renderTabs() {
-    const labels = { home: 'Home', lift: 'Lift', cardio: 'Cardio', fuel: 'Fuel', progress: 'Progress' };
+    const labels = { home: 'Home', lift: 'Lift', cardio: 'Cardio', fuel: 'Fuel', progress: 'Profile' };
     $('#tabs').innerHTML = VIEWS.map((v) => {
       const live = (v === 'lift' && S().active) || (v === 'cardio' && S().cardioActive);
-      return '<a href="#' + v + '"' + (v === view ? ' aria-current="page"' : '') + '>' + icon(v) + '<span>' + labels[v] + '</span>' + (live ? '<i class="dot" aria-label="in progress"></i>' : '') + '</a>';
+      return '<a href="#' + v + '"' + (v === view ? ' aria-current="page"' : '') + '>' + icon(v === 'progress' ? 'user' : v) + '<span>' + labels[v] + '</span>' + (live ? '<i class="dot" aria-label="in progress"></i>' : '') + '</a>';
     }).join('');
   }
 
   function render() {
+    applyTheme();
     observers.forEach((o) => o.disconnect());
     observers = [];
     renderTabs();
@@ -224,53 +231,48 @@
     const what = r.type === 'reps' ? 'Best ' + info.best.value + ' reps' : r.type === 'bw' ? 'e1RM ' + T.fmtNum(info.shown, 1) + ' ' + u + ' incl. body weight' : 'e1RM ' + T.fmtNum(info.shown, 1) + ' ' + u;
     return what + '. ' + (r.next ? T.fmtNum(r.toNext, 1) + ' ' + u + ' more to ' + r.next + ' at ' + r.nextAt + ' ' + u + '.' : 'Top of the ladder. Nothing left to mog.');
   }
-  // The climb: a night mountain, Sub5 at the base, True Adam at the summit. You on your tier, the next one glowing above.
+  // The climb, drawn over the mountain art: Sub5 at the foot of the trail, True Adam at the castle.
+  // Coordinates are in the art's own pixels (1438 x 2576); TRAIL follows the lit path in the picture.
+  const TRAIL = [[1050, 2520], [850, 2430], [550, 2350], [800, 2260], [470, 2160], [660, 2095], [960, 1990], [860, 1955], [600, 1895], [750, 1830], [1100, 1700], [1400, 1500], [1210, 1380], [1000, 1290], [800, 1250], [560, 1180], [650, 1140], [870, 1050], [680, 990], [550, 945], [680, 910], [780, 870], [700, 760], [720, 650]];
+  const TIER_AT = [1, 4, 6, 12, 14, 17, 19, 23];
+  const TIER_RIGHT = [false, true, false, false, false, true, false, true];
+  function trailD(from, to) {
+    const p = TRAIL.slice(from, to + 1);
+    let d = 'M' + p[0][0] + ' ' + p[0][1];
+    for (let i = 0; i < p.length - 1; i++) {
+      const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+      d += ' C' + Math.round(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + Math.round(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + Math.round(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + Math.round(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + p2[0] + ' ' + p2[1];
+    }
+    return d;
+  }
   function rankPath(index, ladder, value, unitLabel) {
-    const n = ladder.length, gap = 62, W = 340, H = 70 + (n - 1) * gap + 50;
-    const Y = (i) => H - 40 - i * gap;
-    const X = (i) => 170 + (i % 2 ? 1 : -1) * 100 * (1 - i / (n - 1));
+    const n = Math.min(ladder.length, TIER_AT.length), W = 1438, H = 2576;
     const next = index + 1 < n ? index + 1 : -1;
     const pct = next > 0 ? Math.max(0, Math.min(1, (value - ladder[index]) / (ladder[next] - ladder[index]))) : 1;
-    const seg = (i) => 'M' + X(i) + ' ' + Y(i) + ' C' + X(i) + ' ' + (Y(i) - gap / 2) + ' ' + X(i + 1) + ' ' + (Y(i + 1) + gap / 2) + ' ' + X(i + 1) + ' ' + Y(i + 1);
-    const pts = (a) => a.map((p) => p.join(',')).join(' ');
-    // scenery (scaled to the drawing height)
-    const k = H / 554, sy = (y) => Math.round(y * k);
-    let stars = '';
-    for (let i = 0; i < 38; i++) {
-      const x = (i * 97 + 31) % W, y = (i * 53 + 17) % sy(260), r = i % 5 === 0 ? 1.4 : 0.8;
-      stars += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" opacity="' + (0.35 + (i % 4) * 0.15).toFixed(2) + '"/>';
-    }
-    const back = pts([[-10, H], [-10, sy(300)], [40, sy(250)], [70, sy(275)], [110, sy(210)], [140, sy(240)], [170, sy(190)], [205, sy(230)], [245, sy(170)], [285, sy(220)], [320, sy(195)], [350, sy(230)], [350, H]]);
-    const main = pts([[-10, H], [-10, sy(470)], [40, sy(420)], [75, sy(380)], [100, sy(300)], [125, sy(230)], [150, sy(130)], [170, sy(52)], [190, sy(120)], [215, sy(200)], [240, sy(260)], [270, sy(330)], [300, sy(400)], [350, sy(450)], [350, H]]);
-    const snow = pts([[150, sy(130)], [170, sy(52)], [190, sy(120)], [181, sy(112)], [172, sy(128)], [163, sy(110)]]);
     let paths = '', nodes = '', glow = '';
-    for (let i = 0; i < n - 1; i++) {
-      paths += '<path d="' + seg(i) + '" class="rp-track"/>';
-      if (i < index) paths += '<path d="' + seg(i) + '" class="rp-done"/>';
-      else if (i === index && pct > 0) paths += '<path d="' + seg(i) + '" class="rp-done" pathLength="100" stroke-dasharray="' + (pct * 100).toFixed(1) + ' 100"/>';
+    if (index > 0) paths += '<path d="' + trailD(TIER_AT[0], TIER_AT[index]) + '" class="rp-done"/>';
+    if (next > 0) {
+      paths += '<path d="' + trailD(TIER_AT[index], TIER_AT[next]) + '" class="rp-track"/>';
+      if (pct > 0) paths += '<path d="' + trailD(TIER_AT[index], TIER_AT[next]) + '" class="rp-done" pathLength="100" stroke-dasharray="' + (pct * 100).toFixed(1) + ' 100"/>';
+      const q = TRAIL[TIER_AT[next]];
+      glow = '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="190" fill="url(#rpGlow)"/>';
     }
-    if (next > 0) glow = '<circle cx="' + X(next) + '" cy="' + Y(next) + '" r="46" fill="url(#rpGlow)"/>';
-    const top = n - 1;
-    const flag = '<g class="rp-flag"><line x1="' + X(top) + '" y1="' + (Y(top) - 8) + '" x2="' + X(top) + '" y2="' + (Y(top) - 38) + '"/><path d="M' + X(top) + ' ' + (Y(top) - 38) + ' l-20 6 l20 6 z"/></g>';
     T.BENCH_RANKS.slice(0, n).forEach((r, i) => {
-      const x = X(i), y = Y(i), right = i === top || i % 2 === 1;
-      const tx = right ? x + 22 : x - 22, anchor = right ? 'start' : 'end';
+      const [x, y] = TRAIL[TIER_AT[i]];
+      const right = TIER_RIGHT[i];
+      const tx = right ? x + 80 : x - 80, anchor = right ? 'start' : 'end';
       const cls = i < index ? 'done' : i === index ? 'you' : i === next ? 'next' : 'future';
       const at = i === 0 ? 'base camp' : T.fmtNum(ladder[i], 1) + ' ' + unitLabel;
       nodes += '<g class="rp-node ' + cls + '">' +
-        (i === index ? '<circle cx="' + x + '" cy="' + y + '" r="17" class="rp-ring"/><text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" class="rp-you">YOU</text>' : '<circle cx="' + x + '" cy="' + y + '" r="' + (i === next ? 11 : 8) + '"/>') +
-        '<text x="' + tx + '" y="' + (y - 2) + '" text-anchor="' + anchor + '" class="rp-name">' + esc(r.name) + '</text>' +
-        '<text x="' + tx + '" y="' + (y + 15) + '" text-anchor="' + anchor + '" class="rp-at">' + esc(at) + (i === next ? ' · ' + esc(T.fmtNum(Math.max(0, ladder[i] - value), 1)) + ' ' + esc(unitLabel) + ' to go' : '') + '</text></g>';
+        (i === index ? '<circle cx="' + x + '" cy="' + y + '" r="62" class="rp-ring"/><text x="' + x + '" y="' + (y + 14) + '" text-anchor="middle" class="rp-you">YOU</text>' : '<circle cx="' + x + '" cy="' + y + '" r="' + (i === next ? 40 : 30) + '"/>') +
+        '<text x="' + tx + '" y="' + (y - 6) + '" text-anchor="' + anchor + '" class="rp-name">' + esc(r.name) + '</text>' +
+        '<text x="' + tx + '" y="' + (y + 56) + '" text-anchor="' + anchor + '" class="rp-at">' + esc(at) + (i === next ? ' · ' + esc(T.fmtNum(Math.max(0, ladder[i] - value), 1)) + ' ' + esc(unitLabel) + ' to go' : '') + '</text></g>';
     });
     const label = 'Rank path: you are ' + T.BENCH_RANKS[index].name + (next > 0 ? ', next is ' + T.BENCH_RANKS[next].name + ' at ' + T.fmtNum(ladder[next], 1) + ' ' + unitLabel : ', top tier');
     return '<div class="rank-path"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '"><defs>' +
-      '<linearGradient id="rpSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0f22"/><stop offset=".55" stop-color="#1b2140"/><stop offset="1" stop-color="#2a2238"/></linearGradient>' +
-      '<linearGradient id="rpRock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3346"/><stop offset="1" stop-color="#121318"/></linearGradient>' +
-      '<radialGradient id="rpGlow"><stop offset="0" stop-color="#d9e8ff" stop-opacity=".6"/><stop offset="1" stop-color="#d9e8ff" stop-opacity="0"/></radialGradient></defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#rpSky)"/>' + stars +
-      '<circle cx="46" cy="' + sy(56) + '" r="15" fill="#f4efe1" opacity=".9"/><circle cx="52" cy="' + (sy(56) - 4) + '" r="13" fill="#141a33" opacity=".85"/>' +
-      '<polygon points="' + back + '" fill="#1a1f30"/><polygon points="' + main + '" fill="url(#rpRock)"/><polygon points="' + snow + '" fill="#e6ecf6" opacity=".9"/>' +
-      glow + paths + flag + nodes + '</svg></div>';
+      '<radialGradient id="rpGlow"><stop offset="0" stop-color="#e3edff" stop-opacity=".55"/><stop offset="1" stop-color="#e3edff" stop-opacity="0"/></radialGradient></defs>' +
+      '<image href="img/rank-mountain.jpg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice"/>' +
+      glow + paths + nodes + '</svg></div>';
   }
   function benchPath(b) {
     const key = b.rank.unit;
@@ -281,8 +283,8 @@
     const pct = target > 0 ? Math.min(1, value / target) : 0;
     const over = target > 0 && value > target;
     const C = 2 * Math.PI * 52;
-    return '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--field)" stroke-width="14"/>' +
-      (pct > 0 ? '<circle cx="60" cy="60" r="52" fill="none" stroke="' + (over ? 'var(--accent)' : 'var(--steel)') + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '"/>' : '') + '</svg>';
+    return '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="8"/>' +
+      (pct > 0 ? '<circle cx="60" cy="60" r="52" fill="none" stroke="' + (over ? 'var(--danger)' : 'var(--accent)') + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '"/>' : '') + '</svg>';
   }
   function renderHome() {
     const s = S();
@@ -985,32 +987,163 @@
   }
 
   // ---------- PROGRESS ----------
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const muscleOf = (id) => exById(id).muscle;
   function renderProgress() {
-    const tabs = [['history', 'History'], ['exercises', 'Exercises'], ['body', 'Body weight']];
-    let html = '<h1>Progress</h1><p class="muted">Receipts of the ascension. Next time someone asks what you bench, show them this.</p><div class="seg" role="group" aria-label="Progress view" style="margin:12px 0">' +
+    const tabs = [['history', 'Overview'], ['exercises', 'Exercises'], ['body', 'Body weight']];
+    let html = profileHeader() + '<div class="seg full" role="group" aria-label="Profile view" style="margin:14px 0">' +
       tabs.map(([v, l]) => '<button data-act="prog-tab" data-v="' + v + '" aria-pressed="' + (ui.progTab === v) + '">' + l + '</button>').join('') + '</div>';
     if (ui.progTab === 'history') html += progHistory();
     else if (ui.progTab === 'exercises') html += progExercises();
     else html += progBody();
     return html;
   }
+  function profileName() { return (S().settings.name || '').trim() || 'Lifter'; }
+  function profileHeader() {
+    const s = S();
+    const prs = s.workouts.reduce((a, w) => a + T.num(w.prs), 0);
+    const b = benchInfo();
+    return '<section class="profile"><div class="avatar" aria-hidden="true">' + esc(profileName().slice(0, 1).toUpperCase()) + '</div>' +
+      '<div class="grow"><h1 class="pname">' + esc(profileName()) + '</h1><p class="small muted" style="margin:0">' + esc(b.rank.name) + ' bench &middot; ' + esc(T.TIER_TAGS[b.rank.index] || '') + '</p></div>' +
+      '<button class="icon-btn" data-act="open-settings" aria-label="Edit profile">' + icon('edit') + '</button></section>' +
+      '<div class="pstats"><div><b class="num">' + s.workouts.length + '</b><span>Workouts</span></div><div><b class="num">' + prs + '</b><span>PRs</span></div><div><b class="num">' + T.weekStreak(s.workouts, Date.now()) + '</b><span>Week streak</span></div></div>';
+  }
+  const metricLabel = { duration: 'Duration', volume: 'Volume', reps: 'Reps', workouts: 'Workouts', sets: 'Sets' };
+  function fmtMetric(metric, v, short) {
+    if (metric === 'duration') return short ? T.fmtNum(v, v < 10 ? 1 : 0) + 'h' : T.fmtDurationWords(Math.round(v * 3600));
+    if (metric === 'volume') return volLabel(v).replace(short ? ' ' + unit() : '\u0000', '');
+    return String(Math.round(v));
+  }
+  function barChart(items, metric, label) {
+    const max = Math.max(...items.map((x) => x.value), 0);
+    const maxI = items.findIndex((x) => x.value === max);
+    return '<div class="vbars" role="img" aria-label="' + esc(label) + '">' + items.map((x, i) =>
+      '<div class="' + (i === items.length - 1 ? 'now' : '') + '"><span class="num">' + (x.value && (i === items.length - 1 || i === maxI) ? esc(fmtMetric(metric, x.value, true)) : '') + '</span><i style="height:' + (max ? (x.value / max) * 100 : 0).toFixed(1) + '%"></i><span>' + esc(x.label) + '</span></div>').join('') + '</div>';
+  }
   function progHistory() {
     const s = S();
     const b = benchInfo();
-    let benchCard = '<section class="card"><h2>Bench press rank</h2><p class="small">' + benchLede(b) + '</p>' +
+    const metric = ui.profMetric || 'duration';
+    const buckets = T.weeklyBuckets(s.workouts, (w) => w.startedAt, (w) => T.workoutMetric(w, metric), 12, Date.now())
+      .map((x) => { const d = new Date(x.start); return { value: x.value, label: d.getDate() + '/' + (d.getMonth() + 1) }; });
+    const thisWeek = buckets[buckets.length - 1].value;
+    let html = '<section class="card"><div class="row between"><h2 style="margin:0">' + esc(fmtMetric(metric, thisWeek)) + ' <span class="muted small" style="font-family:var(--f-num)">this week</span></h2><span class="tiny muted">Last 12 weeks</span></div>' +
+      barChart(buckets.map((x, i) => ({ value: x.value, label: i % 2 === 1 ? x.label : '' })), metric, metricLabel[metric] + ' per week for the last 12 weeks') +
+      '<div class="seg full" role="group" aria-label="Chart metric" style="margin-top:12px">' + ['duration', 'volume', 'reps'].map((m) => '<button data-act="prof-metric" data-v="' + m + '" aria-pressed="' + (metric === m) + '">' + metricLabel[m] + '</button>').join('') + '</div></section>';
+    html += '<div class="section-title"><h2>Dashboard</h2></div><div class="dash">' +
+      '<button class="tile wide" data-act="open-report">' + icon('report') + '<span><b>Monthly report</b><small>' + esc(MONTHS[reportDefault().m]) + ' recap, PRs and streak</small></span>' + icon('right') + '</button>' +
+      '<button class="tile" data-act="open-stats">' + icon('stats') + '<b>Statistics</b></button>' +
+      '<button class="tile" data-act="prog-tab" data-v="exercises">' + icon('lift') + '<b>Exercises</b></button>' +
+      '<button class="tile" data-act="prog-tab" data-v="body">' + icon('scale') + '<b>Measures</b></button>' +
+      '<button class="tile" data-act="open-calendar">' + icon('calendar') + '<b>Calendar</b></button></div>';
+    html += '<section class="card" style="margin-top:14px"><h2>Bench press rank</h2><p class="small">' + benchLede(b) + '</p>' +
       (b.best.e1rm ? '<p class="small muted">Best set: ' + esc(wLabel(b.best.weight)) + ' x ' + b.best.reps + ' on ' + esc(fmtDate(b.best.t)) + '. Ranks use estimated 1RM from Barbell or Paused Bench Press sets of 12 reps or fewer.</p>' : '') +
       benchPath(b) + '</section>';
-    const buckets = T.weeklyBuckets(s.workouts, (w) => w.startedAt, (w) => T.workoutVolume(w), 8, Date.now());
-    const max = Math.max(1, ...buckets.map((b) => b.value));
-    let html = benchCard + '<section class="card"><h2>Weekly volume</h2><div class="vbars" role="img" aria-label="Volume per week for the last 8 weeks">' + buckets.map((b, i) => {
-      const d = new Date(b.start);
-      return '<div class="' + (i === buckets.length - 1 ? 'now' : '') + '"><span class="num">' + (b.value ? esc(volLabel(b.value).replace(' ' + unit(), '')) : '') + '</span><i style="height:' + ((b.value / max) * 100).toFixed(1) + '%"></i><span>' + d.getDate() + '/' + (d.getMonth() + 1) + '</span></div>';
-    }).join('') + '</div><p class="tiny muted" style="margin:8px 0 0">Weeks start on Monday. Volume is weight x reps of work sets, in ' + esc(unit()) + '.</p></section>';
-    const list = s.workouts.slice().sort((a, b) => b.startedAt - a.startedAt);
-    html += '<div class="section-title"><h2>Sessions</h2><span class="small muted">' + list.length + ' total</span></div>';
+    const list = s.workouts.slice().sort((a, b2) => b2.startedAt - a.startedAt);
+    html += '<div class="section-title"><h2>Workouts</h2><span class="small muted">' + list.length + ' total</span></div>';
     if (!list.length) html += '<div class="card empty"><b>No sessions yet</b>Your history shows up here after your first workout.</div>';
     list.forEach((w) => { html += workoutRow(w, false); });
     return html;
+  }
+  function reportDefault() {
+    const d = new Date();
+    if (d.getDate() <= 7) { const p = new Date(d.getFullYear(), d.getMonth() - 1, 1); return { y: p.getFullYear(), m: p.getMonth() }; }
+    return { y: d.getFullYear(), m: d.getMonth() };
+  }
+  function delta(now, before, fmt) {
+    const diff = now - before;
+    if (!before && !now) return '';
+    const up = diff >= 0;
+    return '<small class="delta ' + (up ? 'up' : 'down') + '">' + (up ? '↑ ' : '↓ ') + esc(fmt(Math.abs(diff))) + '</small>';
+  }
+  function calendarGrid(y, m, days) {
+    const first = new Date(y, m, 1), dim = new Date(y, m + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7; // Monday first
+    const today = new Date();
+    let h = '<div class="cal" role="grid" aria-label="Workout days in ' + MONTHS[m] + ' ' + y + '">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => '<span class="dow">' + d + '</span>').join('');
+    for (let i = 0; i < lead; i++) h += '<span></span>';
+    for (let d = 1; d <= dim; d++) {
+      const on = days.indexOf(d) >= 0, isToday = today.getFullYear() === y && today.getMonth() === m && today.getDate() === d;
+      h += '<span class="day' + (on ? ' on' : '') + (isToday ? ' today' : '') + '"' + (on ? ' aria-label="' + d + ', trained"' : '') + '>' + d + '</span>';
+    }
+    return h + '</div>';
+  }
+  function muscleBars(rows) {
+    const max = Math.max(1, ...rows.map((r) => r.sets));
+    return '<ul class="mbars">' + rows.map((r) => '<li><span>' + esc(r.muscle) + '</span><i><b style="width:' + ((r.sets / max) * 100).toFixed(1) + '%"></b></i><em class="num">' + r.sets + '</em></li>').join('') + '</ul>';
+  }
+  function openReport(y, m) {
+    if (y == null) { const d = reportDefault(); y = d.y; m = d.m; }
+    ui.report = { y, m };
+    const s = S();
+    const cur = T.monthSummary(s.workouts, y, m);
+    const pd = new Date(y, m - 1, 1), prev = T.monthSummary(s.workouts, pd.getFullYear(), pd.getMonth());
+    const metric = ui.repMetric || 'workouts';
+    const series = T.monthlySeries(s.workouts, metric, y, m, 12).map((x) => ({ value: x.value, label: MONTHS[x.m].slice(0, 1) }));
+    const from = T.monthStart(y, m), to = T.monthStart(y, m + 1);
+    // best PR per exercise this month
+    const prMap = {};
+    T.monthPRs(s.workouts, y, m).filter((p) => p.kind !== 'weight').forEach((p) => { const k = p.exId + p.kind; if (!prMap[k] || p.value >= prMap[k].value) prMap[k] = p; });
+    const prs = Object.keys(prMap).map((k) => prMap[k]).sort((a, b) => b.t - a.t);
+    const mus = T.setsPerMuscle(s.workouts, muscleOf, from, to);
+    const top = T.topExercises(s.workouts, from, to);
+    const days = T.trainingDays(s.workouts, y, m);
+    const now = new Date(), isFuture = new Date(y, m, 1) > now;
+    const nextOk = new Date(y, m + 1, 1) <= now;
+    const n = (v) => String(Math.round(v));
+    let h = '<div class="modal-head"><button class="icon-btn" data-act="report-nav" data-d="-1" aria-label="Previous month">' + icon('left') + '</button><h2 style="text-align:center">' + esc(MONTHS[m]) + ' report</h2>' +
+      '<button class="icon-btn" data-act="report-nav" data-d="1" aria-label="Next month"' + (nextOk ? '' : ' disabled') + '>' + icon('right') + '</button><button class="icon-btn" data-act="close-modal" aria-label="Close">' + icon('x') + '</button></div>';
+    h += '<p class="eyebrow">' + esc(MONTHS[m] + ' ' + y) + '</p><p class="bigstat"><b class="num">' + cur.workouts + '</b> workout' + (cur.workouts === 1 ? '' : 's') + ' ' + delta(cur.workouts, prev.workouts, n) + '</p>';
+    if (!cur.workouts) h += '<div class="card empty"><b>' + (isFuture ? 'Not here yet' : 'No workouts this month') + '</b>Log a session and this report fills itself in.</div>';
+    h += '<section class="card">' + barChart(series, metric, metricLabel[metric] + ' per month for the last 12 months') +
+      '<div class="seg full" role="group" aria-label="Report chart metric" style="margin-top:12px">' + ['workouts', 'duration', 'volume', 'sets'].map((k) => '<button data-act="rep-metric" data-v="' + k + '" aria-pressed="' + (metric === k) + '">' + metricLabel[k] + '</button>').join('') + '</div></section>';
+    h += '<h3 class="sub">Summary</h3><div class="sumgrid">' +
+      '<div class="stat"><span>Workouts</span><b>' + cur.workouts + '</b>' + delta(cur.workouts, prev.workouts, n) + '</div>' +
+      '<div class="stat"><span>Duration</span><b>' + esc(T.fmtDurationWords(cur.durationSec)) + '</b>' + delta(cur.durationSec, prev.durationSec, (v) => T.fmtDurationWords(v)) + '</div>' +
+      '<div class="stat"><span>Volume</span><b>' + esc(volLabel(cur.volume)) + '</b>' + delta(cur.volume, prev.volume, (v) => volLabel(v)) + '</div>' +
+      '<div class="stat"><span>Sets</span><b>' + cur.sets + '</b>' + delta(cur.sets, prev.sets, n) + '</div></div>';
+    if (prs.length) {
+      h += '<h3 class="sub">Personal records <span class="badge">' + prs.length + '</span></h3><section class="card"><ul class="list">' + prs.slice(0, 6).map((p) => '<li><div class="meta"><b>' + esc(exById(p.exId).name) + '</b><span class="small muted">' +
+        (p.kind === 'e1rm' ? 'Best e1RM ' + esc(wLabel(p.value)) : 'Most reps ' + p.value) + ' &middot; ' + esc(fmtDate(p.t)) + '</span></div><span class="badge">PR</span></li>').join('') + '</ul>' +
+        (prs.length > 6 ? '<p class="tiny muted" style="margin:6px 0 0">and ' + (prs.length - 6) + ' more</p>' : '') + '</section>';
+    }
+    if (mus.length) h += '<h3 class="sub">Muscle split <span class="tiny muted">(work sets)</span></h3><section class="card">' + muscleBars(mus.slice(0, 8)) + '</section>';
+    if (top.length) h += '<h3 class="sub">Top exercises</h3><section class="card"><ul class="list">' + top.slice(0, 5).map((t) => '<li><span class="ex-avatar sm" aria-hidden="true">' + esc(exById(t.exId).name.slice(0, 1)) + '</span><div class="meta"><b>' + esc(exById(t.exId).name) + '</b><span class="small muted">' + t.times + ' time' + (t.times === 1 ? '' : 's') + '</span></div></li>').join('') + '</ul></section>';
+    h += '<h3 class="sub">Workout days</h3><section class="card"><p class="streak"><b class="num">' + T.weekStreak(s.workouts, Math.min(Date.now(), to - 1)) + '</b> week streak</p>' + calendarGrid(y, m, days) + '</section>';
+    if (cur.workouts) h += '<p class="congrats">' + esc(cur.workouts >= 12 ? 'Elite month, ' + profileName() + '. You mogged ' + MONTHS[m] + '.' : cur.workouts >= 6 ? 'Solid month, ' + profileName() + '. Keep stacking.' : 'Every session counts, ' + profileName() + '. Next month we ascend.') + '</p>';
+    h += '<div class="row end" style="margin-top:12px"><button class="btn primary block" data-act="share-report"' + (cur.workouts ? '' : ' disabled') + '>' + icon('share') + 'Share</button></div>';
+    openModal(h, { label: MONTHS[m] + ' report', noFocus: true });
+  }
+  async function shareReport() {
+    const r = ui.report; if (!r) return;
+    const cur = T.monthSummary(S().workouts, r.y, r.m);
+    const text = 'True SBL · ' + MONTHS[r.m] + ' ' + r.y + '\n' + cur.workouts + ' workouts · ' + T.fmtDurationWords(cur.durationSec) + ' · ' + volLabel(cur.volume) + ' · ' + cur.sets + ' sets\nBench rank: ' + benchInfo().rank.name;
+    try {
+      if (navigator.share) { await navigator.share({ title: MONTHS[r.m] + ' report', text }); return; }
+      await navigator.clipboard.writeText(text); toast('Report copied. Paste it anywhere.');
+    } catch (e) { if (!e || e.name !== 'AbortError') toast('Could not share from this browser.'); }
+  }
+  function openStats() {
+    const s = S(), now = Date.now();
+    const ws = T.startOfWeek(now);
+    const wkDays = [0, 1, 2, 3, 4, 5, 6].map((i) => { const st = T.addDays(ws, i); return { st, on: s.workouts.some((w) => w.startedAt >= st && w.startedAt < T.addDays(st, 1)) }; });
+    const from = now - 30 * 864e5;
+    const mus = T.setsPerMuscle(s.workouts, muscleOf, from, now + 1);
+    const top = T.topExercises(s.workouts, from, now + 1);
+    let h = head('Statistics') + '<h3 class="sub">This week</h3><div class="week7">' + wkDays.map((d) => { const dt = new Date(d.st); return '<span class="' + (d.on ? 'on' : '') + (dt.toDateString() === new Date().toDateString() ? ' today' : '') + '"><small>' + 'MTWTFSS'[(dt.getDay() + 6) % 7] + '</small><b>' + dt.getDate() + '</b></span>'; }).join('') + '</div>';
+    h += '<h3 class="sub">Sets per muscle <span class="tiny muted">(last 30 days)</span></h3><section class="card">' + (mus.length ? muscleBars(mus) : '<p class="small muted" style="margin:0">No work sets in the last 30 days.</p>') + '</section>';
+    h += '<h3 class="sub">Main exercises <span class="tiny muted">(last 30 days)</span></h3><section class="card">' + (top.length ? '<ul class="list">' + top.slice(0, 8).map((t) => { const ri = exRankInfo(t.exId); return '<li><div class="meta"><b>' + esc(exById(t.exId).name) + '</b><span class="small muted">' + t.times + ' session' + (t.times === 1 ? '' : 's') + '</span></div><span class="badge rank">' + esc(ri.rank.name) + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted" style="margin:0">Nothing logged yet.</p>') + '</section>';
+    h += '<button class="btn steel block" style="margin-top:14px" data-act="open-report">' + icon('report') + 'Open monthly report</button>';
+    openModal(h, { label: 'Statistics', noFocus: true });
+  }
+  function openCalendar(y, m) {
+    const d = new Date();
+    if (y == null) { y = d.getFullYear(); m = d.getMonth(); }
+    ui.cal = { y, m };
+    const days = T.trainingDays(S().workouts, y, m);
+    const nextOk = new Date(y, m + 1, 1) <= d;
+    openModal('<div class="modal-head"><button class="icon-btn" data-act="cal-nav" data-d="-1" aria-label="Previous month">' + icon('left') + '</button><h2 style="text-align:center">' + esc(MONTHS[m] + ' ' + y) + '</h2><button class="icon-btn" data-act="cal-nav" data-d="1" aria-label="Next month"' + (nextOk ? '' : ' disabled') + '>' + icon('right') + '</button><button class="icon-btn" data-act="close-modal" aria-label="Close">' + icon('x') + '</button></div>' +
+      '<p class="streak"><b class="num">' + days.length + '</b> training day' + (days.length === 1 ? '' : 's') + ' &middot; <b class="num">' + T.weekStreak(S().workouts, Date.now()) + '</b> week streak</p>' + calendarGrid(y, m, days), { label: 'Calendar', noFocus: true });
   }
   function workoutRow(w, compact) {
     const names = w.exercises.map((e) => exById(e.exId).name);
@@ -1115,12 +1248,13 @@
     const key = store.getApiKey();
     const statusText = { synced: 'Saved to your Claude account (private to you) and this device.', local: 'Saved on this device.', memory: 'Not saved: this browser blocks storage. Export your data before closing.', error: 'Cloud sync had a problem; saved on this device.' }[store.status()] || 'Saved on this device.';
     openModal(head('Settings') +
+      '<section class="card"><h3>Profile</h3><label class="f" style="margin-top:10px">Your name<input type="text" id="st-name" maxlength="40" placeholder="Lifter" value="' + esc(s.name || '') + '"></label></section>' +
       '<section class="card"><h3>Units</h3><div class="row" style="margin-top:10px"><div class="seg" role="group" aria-label="Weight unit"><button data-act="set-unit" data-v="kg" aria-pressed="' + (s.unit === 'kg') + '">kg</button><button data-act="set-unit" data-v="lb" aria-pressed="' + (s.unit === 'lb') + '">lb</button></div>' +
       '<div class="seg" role="group" aria-label="Distance unit"><button data-act="set-dist" data-v="km" aria-pressed="' + (s.dist === 'km') + '">km</button><button data-act="set-dist" data-v="mi" aria-pressed="' + (s.dist === 'mi') + '">mi</button></div></div>' +
       '<div class="grid2" style="margin-top:12px"><label class="f">Body weight (' + esc(s.unit) + ')<input type="number" id="st-bw" inputmode="decimal" min="20" step="any" value="' + esc(wDisp(s.bodyKg)) + '"></label>' +
       '<label class="f">Default rest (s)<input type="number" id="st-rest" inputmode="numeric" min="0" max="900" step="15" value="' + esc(s.restSec) + '"></label></div>' +
       '<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" id="st-sbl"' + (s.sblOnly ? ' checked' : '') + '> Show only the SBL set in the exercise picker by default</label></section>' +
-      lockSection() +
+      themeSection() + lockSection() +
       '<section class="card"><h3>Nutrition targets</h3><div class="grid4" style="margin-top:10px"><label class="f">kcal<input type="number" id="tg-kcal" min="0" value="' + esc(tg.kcal) + '"></label><label class="f">Protein g<input type="number" id="tg-p" min="0" value="' + esc(tg.protein) + '"></label><label class="f">Carbs g<input type="number" id="tg-c" min="0" value="' + esc(tg.carbs) + '"></label><label class="f">Fat g<input type="number" id="tg-f" min="0" value="' + esc(tg.fat) + '"></label></div>' +
       '<details style="margin-top:10px"><summary>Calculate from my stats</summary><div class="grid3" style="margin-top:8px"><label class="f">Sex<select id="pf-sex"><option value="male">Male</option><option value="female">Female</option></select></label><label class="f">Age<input type="number" id="pf-age" min="10" max="100" value="' + esc(p.age) + '"></label><label class="f">Height cm<input type="number" id="pf-cm" min="100" max="250" value="' + esc(p.cm) + '"></label></div>' +
       '<div class="grid2" style="margin-top:8px"><label class="f">Activity<select id="pf-act"><option value="sedentary">Desk job, no training</option><option value="light">Light (1-2 sessions)</option><option value="moderate">Moderate (3-4 sessions)</option><option value="active">Active (5-6 sessions)</option><option value="athlete">Athlete (2x a day)</option></select></label>' +
@@ -1134,6 +1268,17 @@
       '<p class="tiny muted" style="margin-top:10px">App version ' + APP_VERSION + '</p>' +
       '<div class="row end" style="margin-top:14px"><button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" data-act="save-settings">Save settings</button></div>', { label: 'Settings', noFocus: true });
     $('#pf-sex').value = p.sex; $('#pf-act').value = p.activity; $('#pf-goal').value = p.goal;
+  }
+  function applyTheme() {
+    const t = S().settings.theme === 'ice' ? 'ice' : 'mono';
+    if (t === 'ice') document.documentElement.dataset.theme = 'ice'; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('truesbl:theme', t); } catch (e) { /* ignore */ }
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t === 'ice' ? '#060a13' : '#000000');
+  }
+  function themeSection() {
+    const t = S().settings.theme === 'ice' ? 'ice' : 'mono';
+    const opt = (v, name, cols) => '<button class="theme-opt" data-act="set-theme" data-v="' + v + '" aria-pressed="' + (t === v) + '"><i aria-hidden="true">' + cols.map((c) => '<b style="background:' + c + '"></b>').join('') + '</i>' + name + '</button>';
+    return '<section class="card"><h3>Theme</h3><div class="themes">' + opt('mono', 'Monochrome', ['#000', '#1a1a1a', '#8a8a8a', '#fff']) + opt('ice', 'Navy & Ice', ['#060a13', '#1a2436', '#4a7ca9', '#9cd3ff']) + '</div></section>';
   }
   function lockSection() {
     let on = false; try { on = localStorage.getItem(LOCK_KEY) === '1'; } catch (e) { /* ignore */ }
@@ -1156,6 +1301,7 @@
       st.settings.bodyKg = bw;
       st.settings.restSec = T.clamp(rest, 0, 900);
       st.settings.sblOnly = $('#st-sbl').checked;
+      st.settings.name = ($('#st-name').value || '').trim().slice(0, 40);
       st.settings.region = $('#st-region').value;
       st.settings.targets = { kcal: Math.round(nums[0]), protein: Math.round(nums[1]), carbs: Math.round(nums[2]), fat: Math.round(nums[3]) };
       st.settings.profile = profile;
@@ -1176,7 +1322,7 @@
   function importData() {
     openModal(head('Import') + '<p class="small muted">Paste a True SBL export. This replaces everything currently saved.</p><textarea id="im-json" style="min-height:200px;font-size:13px" placeholder="{ ... }"></textarea>' +
       (inClaude ? '' : '<input type="file" id="im-file" accept="application/json,.json" style="margin-top:8px">') +
-      '<p class="small" id="im-err" style="color:var(--accent)"></p><div class="row end"><button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" data-act="do-import">Import</button></div>', { label: 'Import data', noFocus: true });
+      '<p class="small" id="im-err" style="color:var(--danger)"></p><div class="row end"><button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" data-act="do-import">Import</button></div>', { label: 'Import data', noFocus: true });
   }
 
   // ---------- timers ----------
@@ -1390,7 +1536,15 @@
       const ok = await confirmBox('Delete session?', 'This removes it from your history and stats.', 'Delete', true);
       if (ok) { store.commit((s) => { s.workouts = s.workouts.filter((w) => w.id !== id); }); toast('Session deleted.'); render(); }
     },
-    'prog-tab': (el) => { ui.progTab = el.dataset.v; render(); },
+    'prog-tab': (el) => { if (modalOpen()) closeModal(); ui.progTab = el.dataset.v; render(); },
+    'prof-metric': (el) => { ui.profMetric = el.dataset.v; render(); },
+    'open-report': () => { if (modalOpen()) closeModal(); openReport(); },
+    'report-nav': (el) => { const r = ui.report; const d = new Date(r.y, r.m + +el.dataset.d, 1); openReport(d.getFullYear(), d.getMonth()); },
+    'rep-metric': (el) => { ui.repMetric = el.dataset.v; openReport(ui.report.y, ui.report.m); },
+    'share-report': () => shareReport(),
+    'open-stats': () => openStats(),
+    'open-calendar': () => openCalendar(),
+    'cal-nav': (el) => { const c = ui.cal; const d = new Date(c.y, c.m + +el.dataset.d, 1); openCalendar(d.getFullYear(), d.getMonth()); },
     'bw-add': () => {
       const v = T.fromDisplayWeight($('#bw-input').value, unit());
       if (!(v >= 20 && v <= 400)) { toast('Enter a realistic body weight.'); return; }
@@ -1504,6 +1658,7 @@
       else showEditor();
     },
     // settings
+    'set-theme': (el) => { store.commit((s2) => { s2.settings.theme = el.dataset.v; }); applyTheme(); render(); openSettings(); },
     'set-unit': (el) => { store.commit((s) => { s.settings.unit = el.dataset.v; }); render(); openSettings(); },
     'set-dist': (el) => { store.commit((s) => { s.settings.dist = el.dataset.v; }); render(); openSettings(); },
     'calc-targets': () => {

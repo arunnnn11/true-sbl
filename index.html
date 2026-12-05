@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#d93a25">
+<meta name="theme-color" content="#000000">
 <meta name="description" content="True SBL: science-based lifting log, cardio tracker and AI food scanner built for Indian food.">
 <title>True SBL</title>
 <link rel="manifest" href="manifest.json">
@@ -11,12 +11,13 @@
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem("truesbl:theme");if(t==="ice")document.documentElement.dataset.theme="ice";}catch(e){}</script>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#home" aria-label="True SBL home"><span class="plate" aria-hidden="true"></span><span>TRUE&nbsp;SBL</span></a>
+  <a class="brand" href="#home" aria-label="True SBL home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><rect x="2" y="5.6" width="2.4" height="7" rx=".6"/><rect x="5.2" y="3" width="3.4" height="12.2" rx=".8"/><rect x="23.4" y="3" width="3.4" height="12.2" rx=".8"/><rect x="27.6" y="5.6" width="2.4" height="7" rx=".6"/></g><g class="m-bar"><rect x="8.6" y="7.9" width="14.8" height="2.4" rx=".5"/><rect x="14.3" y="9.6" width="3.4" height="19.4" rx=".8"/></g></svg><span>TRUE&nbsp;SBL</span></a>
   <span class="sync" id="sync" title="Where your data is saved"></span>
   <button class="icon-btn" data-act="open-settings" aria-label="Settings" id="settings-btn"></button>
 </header>

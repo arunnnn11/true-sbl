@@ -527,6 +527,87 @@
   // Kept for older callers: rank by bench using kg ladder.
   function rankFor(e1rmKg) { return benchRank(num(e1rmKg), 'kg'); }
 
+  // ---- profile & reports ----
+  const workoutReps = (w) => (w.exercises || []).reduce((a, ex) => a + workSets(ex).reduce((b, st) => b + num(st.reps), 0), 0);
+  // metric: 'duration' (hours), 'volume' (kg), 'reps', 'workouts', 'sets'
+  function workoutMetric(w, metric) {
+    if (metric === 'duration') return num(w.durationSec) / 3600;
+    if (metric === 'volume') return workoutVolume(w);
+    if (metric === 'reps') return workoutReps(w);
+    if (metric === 'sets') return workoutSetCount(w);
+    return 1;
+  }
+  function monthStart(y, m) { return new Date(y, m, 1).getTime(); }
+  function inMonth(ts, y, m) { const d = new Date(ts); return d.getFullYear() === y && d.getMonth() === m; }
+  function monthSummary(workouts, y, m) {
+    const list = (workouts || []).filter((w) => inMonth(w.startedAt, y, m));
+    return {
+      workouts: list.length,
+      durationSec: list.reduce((a, w) => a + num(w.durationSec), 0),
+      volume: list.reduce((a, w) => a + workoutVolume(w), 0),
+      sets: list.reduce((a, w) => a + workoutSetCount(w), 0),
+      reps: list.reduce((a, w) => a + workoutReps(w), 0),
+      list
+    };
+  }
+  // Last `months` calendar months ending with (y, m), oldest first.
+  function monthlySeries(workouts, metric, y, m, months) {
+    const out = [];
+    for (let i = months - 1; i >= 0; i--) {
+      const d = new Date(y, m - i, 1);
+      const yy = d.getFullYear(), mm = d.getMonth();
+      out.push({ y: yy, m: mm, value: (workouts || []).filter((w) => inMonth(w.startedAt, yy, mm)).reduce((a, w) => a + workoutMetric(w, metric), 0) });
+    }
+    return out;
+  }
+  // Work sets per muscle group. muscleOf(exId) gives the muscle name.
+  function setsPerMuscle(workouts, muscleOf, from, to) {
+    const out = {};
+    (workouts || []).forEach((w) => {
+      if (w.startedAt < from || w.startedAt >= to) return;
+      (w.exercises || []).forEach((ex) => {
+        const n = workSets(ex).length; if (!n) return;
+        const mu = muscleOf(ex.exId) || 'Other';
+        out[mu] = (out[mu] || 0) + n;
+      });
+    });
+    return Object.keys(out).map((k) => ({ muscle: k, sets: out[k] })).sort((a, b) => b.sets - a.sets || a.muscle.localeCompare(b.muscle));
+  }
+  // Exercises by number of sessions they appeared in.
+  function topExercises(workouts, from, to) {
+    const out = {};
+    (workouts || []).forEach((w) => {
+      if (w.startedAt < from || w.startedAt >= to) return;
+      const seen = {};
+      (w.exercises || []).forEach((ex) => { if (workSets(ex).length && !seen[ex.exId]) { seen[ex.exId] = 1; out[ex.exId] = (out[ex.exId] || 0) + 1; } });
+    });
+    return Object.keys(out).map((k) => ({ exId: k, times: out[k] })).sort((a, b) => b.times - a.times || a.exId.localeCompare(b.exId));
+  }
+  // PRs set during a month, checked against everything logged before each session.
+  function monthPRs(workouts, y, m) {
+    const sorted = (workouts || []).slice().sort((a, b) => a.startedAt - b.startedAt);
+    const out = [];
+    sorted.forEach((w, i) => { if (inMonth(w.startedAt, y, m)) findPRs(w, sorted.slice(0, i)).forEach((p) => out.push(Object.assign({ t: w.startedAt }, p))); });
+    return out;
+  }
+  function trainingDays(workouts, y, m) {
+    const days = {};
+    (workouts || []).forEach((w) => { if (inMonth(w.startedAt, y, m)) days[new Date(w.startedAt).getDate()] = true; });
+    return Object.keys(days).map(Number).sort((a, b) => a - b);
+  }
+  // Consecutive weeks (Mon-Sun) with at least one workout, counting back from this week
+  // (or from last week if nothing is logged yet this week).
+  function weekStreak(workouts, now) {
+    const weeks = {};
+    (workouts || []).forEach((w) => { weeks[startOfWeek(w.startedAt)] = true; });
+    let ws = startOfWeek(now);
+    if (!weeks[ws]) ws = addDays(ws, -7);
+    let n = 0;
+    while (weeks[ws]) { n++; ws = addDays(ws, -7); }
+    return n;
+  }
+  function pctChange(now, before) { return before > 0 ? Math.round(((now - before) / before) * 100) : null; }
+
   // The next set to do in an active workout: first unticked set, in exercise order.
   // Returns { exIndex, exUid, setId, setNo, setCount, set } or null when everything is ticked.
   function nextSet(active) {
@@ -555,6 +636,7 @@
     CARDIO_TYPES, cardioType, cardioMet, cardioCalories, paceSec, fmtPace,
     macroKcal, scaleItem, sumItems, dayTotals, bmr, targets, ACTIVITY,
     extractJson, normalizeAI, BENCH_IDS, BENCH_RANKS, benchBest, benchRank, rankFor, nextSet, escapeHtml,
+    workoutReps, workoutMetric, monthStart, monthSummary, monthlySeries, setsPerMuscle, topExercises, monthPRs, trainingDays, weekStreak, pctChange,
     TIER_TAGS, RANK_SCALE, rankModel, rankLadder, exerciseBest, exerciseRank
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
