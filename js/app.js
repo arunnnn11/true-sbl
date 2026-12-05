@@ -13,6 +13,7 @@
   const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['snacks', 'Snacks'], ['dinner', 'Dinner']];
   const REGIONS = [['any', 'Any / mixed'], ['North Indian', 'North Indian'], ['South Indian', 'South Indian'], ['West Indian (Gujarati, Maharashtrian)', 'West Indian'], ['East Indian (Bengali, Odia, Bihari)', 'East Indian'], ['North-East Indian', 'North-East Indian']];
 
+  const APP_VERSION = '7 (5 Dec)';
   const inClaude = !!(window.claude && typeof window.claude.use === 'function');
   let sampleFn = null, sampleLimits = null;
   let view = 'home';
@@ -1049,6 +1050,7 @@
         '<p class="small">Scans call the Claude API (' + esc(AI.MODEL) + ') straight from this device with your own key. Get one at console.anthropic.com. The key is stored only in this browser.</p><div class="row"><input type="password" id="st-key" class="grow" placeholder="sk-ant-..." value="' + esc(key) + '" autocomplete="off" aria-label="Claude API key"><button class="btn sm" data-act="clear-key">Clear</button></div>') +
       '<label class="f" style="margin-top:10px">Usual cuisine<select id="st-region">' + REGIONS.map(([v, l]) => '<option value="' + esc(v) + '"' + (v === s.region ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label></section>' +
       '<section class="card"><h3>Your data</h3><p class="small muted">' + esc(statusText) + '</p><div class="row"><button class="btn sm" data-act="export">Export</button><button class="btn sm" data-act="import">Import</button><button class="btn sm" data-act="restore-routines">Restore SBL routines</button><button class="btn sm danger" data-act="reset-all">Reset everything</button></div></section>' +
+      '<p class="tiny muted" style="margin-top:10px">App version ' + APP_VERSION + '</p>' +
       '<div class="row end" style="margin-top:14px"><button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" data-act="save-settings">Save settings</button></div>', { label: 'Settings', noFocus: true });
     $('#pf-sex').value = p.sex; $('#pf-act').value = p.activity; $('#pf-goal').value = p.goal;
   }
@@ -1640,7 +1642,19 @@
 
   // Offline install for the standalone PWA (not inside the Claude viewer, which forbids service workers).
   if (!inClaude && 'serviceWorker' in navigator && window.top === window && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    // When a new version takes over, reload once so the new files run (data is already saved).
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading || modalOpen()) return;
+      reloading = true; location.reload();
+    });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+        // Check for a new version each time the app comes back to the front.
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+      }).catch(() => {});
+    });
   }
 
   // Test hook (used by the automated test suite only).
