@@ -1,0 +1,14 @@
+{
+  "name": "True SBL",
+  "short_name": "True SBL",
+  "description": "Science-based lifting log, cardio tracker and AI food scanner built for Indian food.",
+  "start_url": "./index.html#home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3efe6",
+  "theme_color": "#d93a25",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
