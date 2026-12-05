@@ -4,6 +4,10 @@ A phone-first web app (PWA) for science-based lifting (SBL): workouts with sets,
 SBL routines, pause/resume, rest timer, PRs, cardio with pausable stopwatch, and an AI food scanner
 (photo or video) tuned for Indian food, built on the Claude API (claude-opus-5-5).
 
+## Native iPhone app
+A native SwiftUI version with a lock-screen Live Activity and Dynamic Island for workouts lives in [`ios/`](ios/README.md).
+Build it with Xcode on a Mac; the steps are in `ios/README.md`.
+
 ## Run it yourself
 Any static host works (Netlify, Vercel, GitHub Pages, Cloudflare Pages), or locally:
 

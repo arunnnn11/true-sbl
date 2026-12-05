@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>True SBL</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>True SBL uses the camera to photograph or film your meal for the AI food scan.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Recording a food video with the camera also records sound. True SBL only uses the video frames.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>True SBL reads the meal photos and videos you pick for the AI food scan.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

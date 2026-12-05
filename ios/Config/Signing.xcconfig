@@ -1,0 +1,8 @@
+// The one place to change signing settings.
+// APP_BUNDLE_ID must be unique on Apple's side. If Xcode says it is taken, change "arunnnn11" to anything else.
+// The Live Activity extension automatically uses $(APP_BUNDLE_ID).widgets.
+APP_BUNDLE_ID = com.arunnnn11.truesbl
+
+// Optional: your Team ID. You can also leave this empty and pick your team in Xcode under
+// Signing & Capabilities for BOTH targets (TrueSBL and TrueSBLWidgetsExtension).
+DEVELOPMENT_TEAM =
