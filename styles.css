@@ -191,3 +191,21 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .stat b{font-size:24px}.wk-clock{font-size:44px}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:380px){.quick{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.ring{margin:0 auto}}
+/* rank path */
+.badge.rank{background:#15110f;color:#f3efe8}
+.rank-path{background:radial-gradient(120% 60% at 50% 0%,#1d2230 0%,#0d0c0b 70%);border-radius:16px;padding:6px 4px;margin:10px 0 4px;color:#f3efe8}
+.rank-path svg{display:block;width:100%;height:auto;max-width:420px;margin:0 auto}
+.rp-track{fill:none;stroke:#3a352f;stroke-width:4;stroke-dasharray:2 8;stroke-linecap:round}
+.rp-done{fill:none;stroke:#ff5a3c;stroke-width:4;stroke-linecap:round}
+.rp-node circle{fill:#26221e;stroke:#3a352f;stroke-width:2}
+.rp-node.done circle{fill:#ff5a3c;stroke:#ff5a3c}
+.rp-node.next circle{fill:#eef4ff;stroke:#fff}
+.rp-ring{fill:#ff5a3c!important;stroke:#fff!important;stroke-width:3!important}
+.rp-you{font:700 10px "Barlow",sans-serif;fill:#fff;letter-spacing:.04em}
+.rp-name{font:700 17px "Barlow Condensed",sans-serif;fill:#8c857a}
+.rp-at{font:500 11px "Barlow",sans-serif;fill:#6f685e}
+.rp-node.done .rp-name{fill:#d8d2c8}
+.rp-node.you .rp-name{fill:#fff;font-size:20px}
+.rp-node.you .rp-at{fill:#ffb3a3}
+.rp-node.next .rp-name{fill:#fff;font-size:20px}
+.rp-node.next .rp-at{fill:#cfe0ff}

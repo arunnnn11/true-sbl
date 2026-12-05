@@ -13,7 +13,7 @@
   const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['snacks', 'Snacks'], ['dinner', 'Dinner']];
   const REGIONS = [['any', 'Any / mixed'], ['North Indian', 'North Indian'], ['South Indian', 'South Indian'], ['West Indian (Gujarati, Maharashtrian)', 'West Indian'], ['East Indian (Bengali, Odia, Bihari)', 'East Indian'], ['North-East Indian', 'North-East Indian']];
 
-  const APP_VERSION = '7 (5 Dec)';
+  const APP_VERSION = '8 (5 Dec)';
   const inClaude = !!(window.claude && typeof window.claude.use === 'function');
   let sampleFn = null, sampleLimits = null;
   let view = 'home';
@@ -209,12 +209,53 @@
     return 'Rank: <b>' + esc(b.rank.name) + '</b>. ' + esc(b.rank.line) + ' Bench ' + esc(wDisp(b.best.e1rm)) + ' ' + esc(unit()) + ' e1RM (' + T.fmtNum(b.best.e1rm / bw, 2) + 'x body weight).' +
       (b.rank.next ? ' ' + esc(T.fmtNum(b.rank.toNext, 1)) + ' ' + esc(unit()) + ' more to ' + esc(b.rank.next) + ' at ' + b.rank.nextAt + ' ' + esc(unit()) + '.' : '');
   }
-  function benchLadder(b) {
-    return '<ul class="list">' + T.BENCH_RANKS.map((r, i) => {
-      const at = b.rank.unit === 'lb' ? r.lb : r.kg;
-      const got = i <= b.rank.index;
-      return '<li><span class="badge' + (got ? '' : ' steel') + '" style="min-width:64px;justify-content:center">' + (i === 0 ? 'start' : at + ' ' + b.rank.unit) + '</span><div class="meta"><b>' + esc(r.name) + (i === b.rank.index ? ' (you)' : '') + '</b><span class="small muted">' + esc(r.line) + '</span></div>' + (got ? icon('check') : '') + '</li>';
-    }).join('') + '</ul>';
+  // Rank info for any exercise: best ranked value and its tier.
+  function exRankInfo(exId) {
+    const e = exById(exId);
+    const best = T.exerciseBest(S().workouts, e, S().settings.bodyKg);
+    const rank = T.exerciseRank(e, best.value, unit());
+    const shown = rank.unit === 'reps' ? best.value : T.toDisplayWeight(best.value, rank.unit);
+    return { e, best, rank, shown };
+  }
+  const rankUnitLabel = (r) => (r.unit === 'reps' ? 'reps' : r.unit);
+  function rankLine(info) {
+    const r = info.rank, u = rankUnitLabel(r);
+    if (!info.best.value) return 'Not ranked yet. Log a work set to get placed.';
+    const what = r.type === 'reps' ? 'Best ' + info.best.value + ' reps' : r.type === 'bw' ? 'e1RM ' + T.fmtNum(info.shown, 1) + ' ' + u + ' incl. body weight' : 'e1RM ' + T.fmtNum(info.shown, 1) + ' ' + u;
+    return what + '. ' + (r.next ? T.fmtNum(r.toNext, 1) + ' ' + u + ' more to ' + r.next + ' at ' + r.nextAt + ' ' + u + '.' : 'Top of the ladder. Nothing left to mog.');
+  }
+  // The climb: tiers from Sub5 (bottom) to True Adam (top), you on your tier, the next one glowing above.
+  function rankPath(index, ladder, value, unitLabel) {
+    const n = ladder.length, rowH = 64, W = 320, H = 40 + (n - 1) * rowH + 40;
+    const X = (i) => (i % 2 ? 228 : 92), Y = (i) => 40 + (n - 1 - i) * rowH;
+    const next = index + 1 < n ? index + 1 : -1;
+    const pct = next > 0 ? Math.max(0, Math.min(1, (value - ladder[index]) / (ladder[next] - ladder[index]))) : 1;
+    const seg = (i) => 'M' + X(i) + ' ' + Y(i) + ' C' + X(i) + ' ' + (Y(i) - rowH / 2) + ' ' + X(i + 1) + ' ' + (Y(i + 1) + rowH / 2) + ' ' + X(i + 1) + ' ' + Y(i + 1);
+    let paths = '', nodes = '', glow = '';
+    for (let i = 0; i < n - 1; i++) {
+      paths += '<path d="' + seg(i) + '" class="rp-track"/>';
+      if (i < index) paths += '<path d="' + seg(i) + '" class="rp-done"/>';
+      else if (i === index && pct > 0) paths += '<path d="' + seg(i) + '" class="rp-done" pathLength="100" stroke-dasharray="' + (pct * 100).toFixed(1) + ' 100"/>';
+    }
+    if (next > 0) glow = '<circle cx="' + X(next) + '" cy="' + Y(next) + '" r="46" fill="url(#rpGlow)"/>';
+    T.BENCH_RANKS.slice(0, n).forEach((r, i) => {
+      const x = X(i), y = Y(i), right = i % 2 === 0;
+      const tx = right ? x + 24 : x - 24, anchor = right ? 'start' : 'end';
+      const cls = i < index ? 'done' : i === index ? 'you' : i === next ? 'next' : 'future';
+      const at = i === 0 ? 'start' : T.fmtNum(ladder[i], 1) + ' ' + unitLabel;
+      nodes += '<g class="rp-node ' + cls + '">' +
+        (i === index ? '<circle cx="' + x + '" cy="' + y + '" r="17" class="rp-ring"/><text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" class="rp-you">YOU</text>' : '<circle cx="' + x + '" cy="' + y + '" r="' + (i === next ? 11 : 8) + '"/>') +
+        '<text x="' + tx + '" y="' + (y - 2) + '" text-anchor="' + anchor + '" class="rp-name">' + esc(r.name) + '</text>' +
+        '<text x="' + tx + '" y="' + (y + 15) + '" text-anchor="' + anchor + '" class="rp-at">' + esc(at) + (i === next ? ' · ' + esc(T.fmtNum(Math.max(0, ladder[i] - value), 1)) + ' ' + esc(unitLabel) + ' to go' : '') + '</text></g>';
+    });
+    const label = 'Rank path: you are ' + T.BENCH_RANKS[index].name + (next > 0 ? ', next is ' + T.BENCH_RANKS[next].name + ' at ' + T.fmtNum(ladder[next], 1) + ' ' + unitLabel : ', top tier');
+    return '<div class="rank-path"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '"><defs><radialGradient id="rpGlow"><stop offset="0" stop-color="#d9e8ff" stop-opacity=".55"/><stop offset="1" stop-color="#d9e8ff" stop-opacity="0"/></radialGradient></defs>' +
+      glow + paths + nodes + '</svg></div>';
+  }
+  function benchPath(b) {
+    const key = b.rank.unit;
+    const ladder = T.BENCH_RANKS.map((r) => r[key]);
+    return rankPath(b.rank.index, ladder, key === 'lb' ? b.best.e1rm / T.KG_PER_LB : b.best.e1rm, key);
   }
   function ring(value, target) {
     const pct = target > 0 ? Math.min(1, value / target) : 0;
@@ -374,7 +415,7 @@
     const ids = 'data-ex="' + esc(ex.uid) + '"';
     let html = '<section class="ex-card ex-block" ' + ids + '><div class="ex-top"><span class="ex-avatar" aria-hidden="true">' + esc((e.name || '?').slice(0, 1)) + '</span>' +
       '<div class="grow"><h3 class="ex-name">' + esc(e.name) + '</h3>' +
-      '<div class="row tiny muted" style="gap:6px">' + (e.sbl ? '<span class="badge">SBL</span>' : '') + '<span>' + esc(e.muscle) + '</span>' + (ex.target ? '<span>&middot; target ' + esc(ex.target) + ' reps</span>' : '') + '</div></div>' +
+      '<div class="row tiny muted" style="gap:6px">' + (e.sbl ? '<span class="badge">SBL</span>' : '') + rankBadge(ex.exId) + '<span>' + esc(e.muscle) + '</span>' + (ex.target ? '<span>&middot; target ' + esc(ex.target) + ' reps</span>' : '') + '</div></div>' +
       '<button class="icon-btn ghost-btn" data-act="ex-menu" data-i="' + i + '" aria-label="Exercise options">' + icon('dots') + '</button></div>' +
       '<div class="row ex-chips"><button class="chip" data-act="ex-rest" ' + ids + '>' + icon('clock') + 'Rest: ' + restLabel(ex.restSec) + '</button>' +
       '<button class="chip" data-act="ex-note" ' + ids + '>' + icon('edit') + 'Note</button></div>';
@@ -396,6 +437,10 @@
     });
     html += '</tbody></table><button class="btn block addset" data-act="set-add" ' + ids + '>' + icon('plus') + 'Add Set</button></section>';
     return html;
+  }
+  function rankBadge(exId) {
+    const info = exRankInfo(exId);
+    return info.best.value ? '<span class="badge rank" title="' + esc(info.rank.tag) + '">' + esc(info.rank.name) + '</span>' : '';
   }
   function updateWkStats() {
     const a = S().active; if (!a) return;
@@ -548,9 +593,17 @@
     w.prs = prs.length;
     store.commit((s) => { s.workouts.push(w); s.active = null; });
     render();
-    showSummary(w, prs, benchBefore);
+    showSummary(w, prs, benchBefore, prior);
   }
-  function showSummary(w, prs, benchBefore) {
+  function showSummary(w, prs, benchBefore, prior) {
+    const bw = S().settings.bodyKg;
+    const ups = (prior ? w.exercises : []).filter((ex) => T.BENCH_IDS.indexOf(ex.exId) < 0).map((ex) => {
+      const e = exById(ex.exId);
+      const before = T.exerciseRank(e, T.exerciseBest(prior, e, bw).value, unit());
+      const after = T.exerciseRank(e, T.exerciseBest(prior.concat([w]), e, bw).value, unit());
+      return after.index > before.index ? { e, after } : null;
+    }).filter(Boolean);
+    const upList = ups.map((u) => '<li><div class="meta"><b>' + esc(u.e.name) + '</b><span class="small muted">Ranked up to ' + esc(u.after.name) + ' (' + esc(u.after.tag) + ')</span></div><span class="badge rank">' + esc(u.after.name) + '</span></li>').join('');
     const rankBefore = T.benchRank(benchBefore || 0, unit());
     const b = benchInfo();
     const rank = b.rank;
@@ -563,7 +616,7 @@
     openModal(head('Session locked in') +
       '<p>' + (prs.length ? 'You mogged your past self with ' + prs.length + ' PR' + (prs.length === 1 ? '' : 's') + '. Gains maxxing confirmed.' : 'Solid work. Consistency is how you ascend.') + '</p>' +
       '<div class="stats" style="margin:12px 0"><div class="stat"><b>' + esc(T.fmtDurationWords(w.durationSec)) + '</b><span>time</span></div><div class="stat"><b>' + esc(volLabel(T.workoutVolume(w))) + '</b><span>volume</span></div><div class="stat"><b>' + T.workoutSetCount(w) + '</b><span>work sets</span></div></div>' +
-      benchLine + (prList ? '<ul class="list">' + prList + '</ul>' : '') +
+      benchLine + (upList ? '<ul class="list">' + upList + '</ul>' : '') + (prList ? '<ul class="list">' + prList + '</ul>' : '') +
       '<p class="small muted" style="margin-top:10px">' + benchLede(b) + '</p>' +
       '<div class="row end" style="margin-top:12px"><button class="btn" data-act="save-as-routine" data-id="' + esc(w.id) + '">Save as routine</button><button class="btn primary" data-act="close-modal">Done</button></div>', { label: 'Workout summary' });
   }
@@ -926,7 +979,7 @@
     const b = benchInfo();
     let benchCard = '<section class="card"><h2>Bench press rank</h2><p class="small">' + benchLede(b) + '</p>' +
       (b.best.e1rm ? '<p class="small muted">Best set: ' + esc(wLabel(b.best.weight)) + ' x ' + b.best.reps + ' on ' + esc(fmtDate(b.best.t)) + '. Ranks use estimated 1RM from Barbell or Paused Bench Press sets of 12 reps or fewer.</p>' : '') +
-      '<details><summary class="small">The bench ladder</summary>' + benchLadder(b) + '</details></section>';
+      benchPath(b) + '</section>';
     const buckets = T.weeklyBuckets(s.workouts, (w) => w.startedAt, (w) => T.workoutVolume(w), 8, Date.now());
     const max = Math.max(1, ...buckets.map((b) => b.value));
     let html = benchCard + '<section class="card"><h2>Weekly volume</h2><div class="vbars" role="img" aria-label="Volume per week for the last 8 weeks">' + buckets.map((b, i) => {
@@ -969,13 +1022,21 @@
     const series = T.exerciseSeries(s.workouts, ui.chartEx);
     let html = '<section class="card"><label class="f">Exercise<select data-act-change="chart-ex">' + ids.map((id) => '<option value="' + esc(id) + '"' + (id === ui.chartEx ? ' selected' : '') + '>' + esc(exById(id).name) + '</option>').join('') + '</select></label>' +
       '<div class="stats" style="margin:12px 0"><div class="stat"><b>' + esc(wDisp(best.e1rm)) + '</b><span>best e1RM (' + esc(unit()) + ')</span></div><div class="stat"><b>' + esc(wDisp(best.weight)) + '</b><span>heaviest (' + esc(unit()) + ')</span></div><div class="stat"><b>' + best.reps + '</b><span>most reps</span></div></div>' +
+      '</section>' + exRankCard(ui.chartEx) + '<section class="card"><h3>Strength curve</h3>' +
       '<div class="fig" data-chart="ex" role="img" aria-label="Estimated one rep max over time"></div><p class="tiny muted" style="margin:6px 0 0">Estimated 1RM per session (Epley formula) from work sets.</p></section>';
     html += '<div class="section-title"><h2>Personal records</h2></div><section class="card"><ul class="list">' + ids.map((id) => {
       const b = T.bestOfExercise(s.workouts, id);
-      return '<li><div class="meta"><b>' + esc(exById(id).name) + '</b><span class="small muted">' + (b.weight ? 'Heaviest ' + esc(wLabel(b.weight)) + ' &middot; e1RM ' + esc(wLabel(b.e1rm)) : 'Most reps ' + b.reps) + '</span></div></li>';
+      const ri = exRankInfo(id);
+      return '<li><div class="meta"><b>' + esc(exById(id).name) + '</b><span class="small muted">' + (b.weight ? 'Heaviest ' + esc(wLabel(b.weight)) + ' &middot; e1RM ' + esc(wLabel(b.e1rm)) : 'Most reps ' + b.reps) + '</span></div><span class="badge' + (ri.best.value ? ' rank' : ' steel') + '">' + esc(ri.rank.name) + '</span></li>';
     }).join('') + '</ul></section>';
     ui._series = series;
     return html;
+  }
+  function exRankCard(exId) {
+    const info = exRankInfo(exId);
+    return '<section class="card"><h2>' + esc(info.e.name) + ' rank</h2><p class="small">Rank: <b>' + esc(info.rank.name) + '</b> (' + esc(info.rank.tag) + '). ' + esc(rankLine(info)) + '</p>' +
+      rankPath(info.rank.index, info.rank.ladder, info.shown, rankUnitLabel(info.rank)) +
+      '<p class="tiny muted" style="margin:6px 0 0">' + (info.rank.type === 'reps' ? 'Bodyweight move, ranked on your best reps in one set.' : 'Ladder scaled to this lift' + (info.rank.type === 'bw' ? ', counting your body weight plus added load' : '') + '. Uses estimated 1RM from work sets of 15 reps or fewer.') + '</p></section>';
   }
   function progBody() {
     const s = S();

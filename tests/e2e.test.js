@@ -191,6 +191,7 @@ test('full workout: log sets, rest timer, pause freezes timer, survives reload, 
   assert.match(await text(page, '.modal'), /not ticked/);
   await confirmOk(page);
   await page.waitForSelector('.modal:has-text("Session locked in")');
+  assert.match(await text(page, '.modal'), /Machine Chest Press\s*Ranked up to \w+/);
   assert.match(await text(page, '.modal'), /855 kg/, 'volume = 60*8 + 62.5*6');
   await ctx.close();
   assert.deepEqual(errors, []);
@@ -697,8 +698,14 @@ test('bench press drives the rank: bench day, rank up, bench PR, ladder', async 
   assert.match(await text(page, '.lede'), /Chadlite.*Bench 102 kg e1RM \(1\.46x body weight\).*18 kg more to Chad at 120 kg/);
   await tab(page, 'progress');
   assert.match(await text(page, 'main'), /Bench press rank/);
-  await page.click('summary:has-text("bench ladder")');
-  assert.match(await text(page, 'main'), /Chadlite \(you\)/);
+  assert.match(await page.locator('.rank-path svg').first().getAttribute('aria-label'), /you are Chadlite, next is Chad at 120 kg/);
+  assert.equal(await page.locator('.rank-path .rp-node.you').count(), 1);
+  // every exercise has its own rank
+  await page.click('[data-act="prog-tab"][data-v="exercises"]');
+  await page.selectOption('[data-act-change="chart-ex"]', 'barbell-bench');
+  assert.match(await text(page, 'main'), /Barbell Bench Press rank/);
+  assert.match(await text(page, 'main'), /Rank: Chadlite \(Almost Chad\)/);
+  assert.match(await page.locator('.rank-path svg').first().getAttribute('aria-label'), /you are Chadlite/);
   // lb users get the 45 lb plate ladder
   await page.click('#settings-btn');
   await page.click('[data-act="set-unit"][data-v="lb"]');

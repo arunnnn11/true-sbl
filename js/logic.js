@@ -454,6 +454,76 @@
       unit: key
     };
   }
+  // ---- ranks for every exercise ----
+  // Each lift gets the same eight tiers. Its ladder is the bench ladder times a strength
+  // scale (how heavy that lift typically is next to a bench press), rounded to 2.5 kg / 5 lb.
+  // Weighted dips and pull-ups count body weight plus added load. Pure bodyweight moves rank on reps.
+  const TIER_TAGS = ['Starting out', 'Low tier normie', 'Mid tier normie', 'High tier normie', 'Almost Chad', 'Chad', 'Gigachad', 'Top of the PSL scale'];
+  const RANK_SCALE = {
+    'barbell-bench': 1, 'paused-bench': 1, 'machine-chest-press': 1, 'incline-smith-press': 0.85, 'cable-fly-low-high': 0.35, 'pec-deck': 0.8,
+    'db-incline-press': 0.38, 'lat-pulldown': 0.85, 'single-arm-pulldown': 0.4, 'chest-supported-tbar': 0.9, 'seated-cable-row': 0.9,
+    'lat-pullover': 0.45, 'kelso-shrug': 1, 'barbell-row': 0.9, 'deadlift': 1.8, 'cable-lateral-raise': 0.12, 'machine-lateral-raise': 0.4,
+    'lean-away-lateral': 0.15, 'reverse-pec-deck': 0.5, 'machine-shoulder-press': 0.7, 'ohp': 0.65, 'bayesian-curl': 0.2, 'preacher-curl': 0.4,
+    'incline-db-curl': 0.18, 'hammer-curl': 0.25, 'reverse-curl': 0.4, 'overhead-cable-ext': 0.4, 'jm-press': 0.7, 'triceps-pushdown': 0.45,
+    'hack-squat': 1.4, 'smith-squat': 1.3, 'leg-press': 2.5, 'bulgarian-split-squat': 0.35, 'leg-extension': 0.8, 'seated-leg-curl': 0.6,
+    'lying-leg-curl': 0.5, 'sldl': 1.2, 'rdl': 1.3, 'hip-thrust': 1.8, 'hip-adduction': 0.8, 'standing-calf-raise': 1.2, 'seated-calf-raise': 0.8,
+    'back-squat': 1.4, 'cable-crunch': 0.6, 'neck-flexion': 0.2, 'neck-extension': 0.25
+  };
+  const BW_SCALE = { 'weighted-dip': 1.2, 'pull-up': 1 };
+  const EQUIP_SCALE = { Barbell: 0.9, 'Smith machine': 0.9, Machine: 0.8, Cable: 0.45, Dumbbell: 0.3, Plate: 0.2, Kettlebell: 0.3 };
+  const REP_LADDER = [0, 5, 10, 15, 20, 25, 35, 50];
+  // How an exercise is ranked: { type: 'load' | 'bw' | 'reps', scale }
+  function rankModel(e) {
+    e = e || {};
+    if (BW_SCALE[e.id]) return { type: 'bw', scale: BW_SCALE[e.id] };
+    if (RANK_SCALE[e.id]) return { type: 'load', scale: RANK_SCALE[e.id] };
+    if (e.equip === 'Bodyweight' || e.equip === 'Other' && !EQUIP_SCALE[e.equip]) return { type: 'reps', scale: 1 };
+    return { type: 'load', scale: EQUIP_SCALE[e.equip] || 0.5 };
+  }
+  function roundStep(v, step) { return Math.round(v / step) * step; }
+  // The ladder thresholds in display units (kg, lb or reps).
+  function rankLadder(model, unit) {
+    if (model.type === 'reps') return { unit: 'reps', at: REP_LADDER.slice() };
+    const key = unit === 'lb' ? 'lb' : 'kg';
+    const step = key === 'lb' ? 5 : 2.5;
+    return { unit: key, at: BENCH_RANKS.map((r, i) => (i === 0 ? 0 : Math.max(step * i, roundStep(r[key] * model.scale, step)))) };
+  }
+  // Best ranked value: e1RM in kg (load, or body weight + load for 'bw'), or most reps for 'reps'.
+  // Sets over 15 reps are left out of e1RM because the formula overestimates them.
+  function exerciseBest(workouts, e, bodyKg) {
+    const m = rankModel(e);
+    const best = { value: 0, weight: 0, reps: 0, t: 0 };
+    (workouts || []).forEach((w) => {
+      (w.exercises || []).forEach((ex) => {
+        if (ex.exId !== e.id) return;
+        workSets(ex).forEach((st) => {
+          const r = num(st.reps), wt = num(st.weight);
+          let v = 0;
+          if (m.type === 'reps') v = r;
+          else if (m.type === 'bw') v = r > 0 && r <= 15 ? e1rm(num(bodyKg, 70) + wt, r) : 0;
+          else v = r <= 15 && wt > 0 ? e1rm(wt, r) : 0;
+          if (v > best.value) { best.value = v; best.weight = wt; best.reps = r; best.t = w.startedAt; }
+        });
+      });
+    });
+    return best;
+  }
+  function exerciseRank(e, bestValue, unit) {
+    const m = rankModel(e);
+    const lad = rankLadder(m, unit);
+    const v = m.type === 'reps' ? num(bestValue) : (lad.unit === 'lb' ? num(bestValue) / KG_PER_LB : num(bestValue));
+    let idx = 0;
+    lad.at.forEach((a, i) => { if (v + 1e-9 >= a && (i === 0 || v > 0)) idx = i; });
+    const next = idx + 1 < lad.at.length ? idx + 1 : -1;
+    return {
+      name: BENCH_RANKS[idx].name, tag: TIER_TAGS[idx], index: idx, type: m.type,
+      next: next > 0 ? BENCH_RANKS[next].name : null,
+      nextAt: next > 0 ? lad.at[next] : 0,
+      toNext: next > 0 ? (m.type === 'reps' ? Math.max(1, Math.ceil(lad.at[next] - v)) : Math.max(0.1, Math.round((lad.at[next] - v) * 10) / 10)) : 0,
+      unit: lad.unit, ladder: lad.at
+    };
+  }
+
   // Kept for older callers: rank by bench using kg ladder.
   function rankFor(e1rmKg) { return benchRank(num(e1rmKg), 'kg'); }
 
@@ -484,7 +554,8 @@
     dateKey, monthKey, parseDateKey, startOfDay, startOfWeek, addDays, streakDays, weeklyBuckets,
     CARDIO_TYPES, cardioType, cardioMet, cardioCalories, paceSec, fmtPace,
     macroKcal, scaleItem, sumItems, dayTotals, bmr, targets, ACTIVITY,
-    extractJson, normalizeAI, BENCH_IDS, BENCH_RANKS, benchBest, benchRank, rankFor, nextSet, escapeHtml
+    extractJson, normalizeAI, BENCH_IDS, BENCH_RANKS, benchBest, benchRank, rankFor, nextSet, escapeHtml,
+    TIER_TAGS, RANK_SCALE, rankModel, rankLadder, exerciseBest, exerciseRank
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TSL = api;

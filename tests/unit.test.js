@@ -267,3 +267,35 @@ test('nextSet finds the first unticked set for the lock-screen card', () => {
   a.exercises[1].sets.forEach((x) => { x.done = true; });
   assert.equal(T.nextSet(a), null);
 });
+
+test('every exercise has its own rank ladder', () => {
+  const ex = (id) => D.EXERCISES.find((e) => e.id === id);
+  // every built-in exercise gets a sensible model
+  D.EXERCISES.forEach((e) => {
+    const m = T.rankModel(e);
+    assert.ok(['load', 'bw', 'reps'].includes(m.type), e.id);
+    const lad = T.rankLadder(m, 'kg').at;
+    assert.equal(lad.length, 8, e.id);
+    for (let i = 1; i < lad.length; i++) assert.ok(lad[i] > lad[i - 1], e.id + ' ladder rises');
+  });
+  // bench ladder matches the main bench ranks exactly
+  assert.deepEqual(T.rankLadder(T.rankModel(ex('barbell-bench')), 'kg').at, [0, 40, 60, 80, 100, 120, 140, 180]);
+  assert.deepEqual(T.rankLadder(T.rankModel(ex('barbell-bench')), 'lb').at, [0, 95, 135, 185, 225, 275, 315, 405]);
+  // deadlift is scaled up, laterals scaled down
+  assert.equal(T.rankLadder(T.rankModel(ex('deadlift')), 'kg').at[4], 180);
+  const dl = T.exerciseRank(ex('deadlift'), 185, 'kg');
+  assert.equal(dl.name, 'Chadlite'); assert.equal(dl.next, 'Chad'); assert.equal(dl.nextAt, 215); assert.equal(dl.toNext, 30);
+  assert.equal(T.exerciseRank(ex('cable-lateral-raise'), 13, 'kg').name, 'Chadlite');
+  // bodyweight moves rank on reps
+  const hl = T.exerciseRank(ex('hanging-leg-raise'), 12, 'kg');
+  assert.equal(hl.unit, 'reps'); assert.equal(hl.name, 'MTN'); assert.equal(hl.toNext, 3);
+  // pull-ups include body weight
+  const ws = [{ startedAt: 5, exercises: [{ exId: 'pull-up', sets: [{ weight: 0, reps: 10, done: true }, { weight: 20, reps: 5, done: true }] }] }];
+  const pb = T.exerciseBest(ws, ex('pull-up'), 70);
+  assert.equal(Math.round(pb.value * 10) / 10, 105); // (70+20) x (1 + 5/30)
+  assert.equal(T.exerciseRank(ex('pull-up'), pb.value, 'kg').name, 'Chadlite');
+  // nothing logged is Sub5; custom exercises fall back on equipment
+  assert.equal(T.exerciseRank(ex('leg-press'), 0, 'kg').name, 'Sub5');
+  assert.equal(T.rankModel({ id: 'c-x', equip: 'Cable' }).scale, 0.45);
+  assert.equal(T.rankModel({ id: 'c-y', equip: 'Bodyweight' }).type, 'reps');
+});
