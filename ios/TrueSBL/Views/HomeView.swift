@@ -57,6 +57,7 @@ struct HomeView: View {
                     MacroBars(totals: tot, targets: s.settings.targets)
                     Text(fuelLine(tot, s.settings.targets)).font(.footnote).foregroundStyle(Color.muted)
                 }
+                HealthTodayCard()
                 SectionTitle(text: "Quick start")
                 VStack(spacing: 10) {
                     if s.active != nil {

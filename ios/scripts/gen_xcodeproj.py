@@ -53,7 +53,8 @@ for path in app_src + shared_src + widget_src:
     file_ref[path] = add(oid("ref", path), "PBXFileReference", {
         "lastKnownFileType": "sourcecode.swift", "path": q(os.path.basename(path)), "sourceTree": '"<group>"'})
 for path, t in [("TrueSBL/Assets.xcassets", "folder.assetcatalog"), ("TrueSBL/Info.plist", "text.plist.xml"),
-                ("TrueSBLWidgets/Info.plist", "text.plist.xml"), ("Config/Signing.xcconfig", "text.xcconfig")]:
+                ("TrueSBLWidgets/Info.plist", "text.plist.xml"), ("Config/Signing.xcconfig", "text.xcconfig"),
+                ("TrueSBL/TrueSBL-Health.entitlements", "text.plist.entitlements")]:
     file_ref[path] = add(oid("ref", path), "PBXFileReference", {
         "lastKnownFileType": t, "path": q(os.path.basename(path)), "sourceTree": '"<group>"'})
 app_product = add(oid("product", "app"), "PBXFileReference", {
@@ -157,6 +158,7 @@ release_project = dict(common_project, **{
 app_settings = {
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+    "CODE_SIGN_ENTITLEMENTS": '"$(TRUESBL_APP_ENTITLEMENTS)"',
     "CODE_SIGN_STYLE": "Automatic",
     "CURRENT_PROJECT_VERSION": "1",
     "ENABLE_PREVIEWS": "YES",

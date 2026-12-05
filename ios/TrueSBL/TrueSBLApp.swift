@@ -18,7 +18,10 @@ struct TrueSBLApp: App {
         }
         .onChange(of: scenePhase) { phase in
             if phase != .active { store.saveNow() }
-            if phase == .active { store.syncLiveActivity() }
+            if phase == .active {
+                store.syncLiveActivity()
+                Task { await HealthSync.shared.syncNow(store) }
+            }
         }
     }
 }
@@ -28,6 +31,8 @@ enum Tab: Hashable { case home, lift, cardio, fuel, progress }
 struct RootView: View {
     @EnvironmentObject var store: AppStore
     @State private var tab: Tab = .home
+    @AppStorage("truesbl.healthPromptShown") private var healthPromptShown = false
+    @State private var showHealthPrompt = false
 
     var body: some View {
         TabView(selection: $tab) {
@@ -57,5 +62,14 @@ struct RootView: View {
             }
         }
         .animation(.spring(duration: 0.3), value: store.toast)
+        .sheet(isPresented: $showHealthPrompt) { HealthConnectSheet().presentationDetents([.large]) }
+        .task {
+            // First launch: offer the Apple Health link once.
+            if !healthPromptShown && HealthSync.shared.isAvailable && !store.state.settings.healthEnabled {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                showHealthPrompt = true
+                healthPromptShown = true
+            }
+        }
     }
 }

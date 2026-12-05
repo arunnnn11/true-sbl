@@ -17,9 +17,11 @@
 		47AEB21C199DE7509989390C = {isa = PBXBuildFile; fileRef = 682ADA372426E1410E51342B; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		496972B9A46B9403F9DE6D1E = {isa = PBXBuildFile; fileRef = E81D7C85087BD1788B1D7F7B; };
 		548639EF70D23303F0DD4B43 = {isa = PBXBuildFile; fileRef = 5DF27D1772CF1B4376142C06; };
+		57F34F70AD41E8D99D74C63F = {isa = PBXBuildFile; fileRef = 978EE2B03D4869A752345FE9; };
 		6AD0659D273E1BADF730BFE2 = {isa = PBXBuildFile; fileRef = 5F861191112680C99CE5A74B; };
 		77E7F2BA0F47FABB451626F3 = {isa = PBXBuildFile; fileRef = 2BAB15D26A9761FEC17EDA1E; };
 		7BF9C24800E9BCE3D56580D9 = {isa = PBXBuildFile; fileRef = 5F861191112680C99CE5A74B; };
+		7DC2BF6843E64D191B5D4F25 = {isa = PBXBuildFile; fileRef = 76AE7C16037A232A09F76BFD; };
 		8A6D7BFA10D31BEF6E5B427A = {isa = PBXBuildFile; fileRef = B4AEE11838FA121008FB72AD; };
 		A0BD5B9B2E9818FC2DAA113B = {isa = PBXBuildFile; fileRef = 0A3E5F353A5473C6F251F8FB; };
 		A5EF85DD39FBE0F877136F0B = {isa = PBXBuildFile; fileRef = 0B141B54A43FB92035CA3D4F; };
@@ -70,10 +72,13 @@
 		574E16F9E3991FB455314FEC = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityAttributes.swift; sourceTree = "<group>"; };
 		5DF27D1772CF1B4376142C06 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		5F861191112680C99CE5A74B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompleteSetIntent.swift; sourceTree = "<group>"; };
+		661BA73E8163D418DD0B72BC = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "TrueSBL-Health.entitlements"; sourceTree = "<group>"; };
 		682ADA372426E1410E51342B = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TrueSBLWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6ABA867E1FEDBF8D709E25E1 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		76AE7C16037A232A09F76BFD = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthViews.swift; sourceTree = "<group>"; };
 		8C6EFF6879E49AAC6B23234C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelView.swift; sourceTree = "<group>"; };
 		936C776031DFECEB76DAEDCC = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		978EE2B03D4869A752345FE9 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthSync.swift; sourceTree = "<group>"; };
 		B4AEE11838FA121008FB72AD = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		C230F4448487CADD8EF19A1C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		CEE5CAD863D1D16EBE5BEB5D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrueSBLApp.swift; sourceTree = "<group>"; };
@@ -106,6 +111,7 @@
 		26ABE3F62F831E3E358DE327 = {
 			children = (
 				314EFB5F1090E69290683F7F,
+				978EE2B03D4869A752345FE9,
 				C230F4448487CADD8EF19A1C,
 				505B081AF2E3E2C14EAD4E00,
 				2BAB15D26A9761FEC17EDA1E,
@@ -115,6 +121,7 @@
 				BAFB1AC45563B5683851FC83,
 				FCC3043C7EB6BDE70B59C71B,
 				5015B1D801A28F11D61C9783,
+				661BA73E8163D418DD0B72BC,
 			);
 			isa = PBXGroup;
 			path = TrueSBL;
@@ -163,6 +170,7 @@
 				5DF27D1772CF1B4376142C06,
 				0D839E3DF78904C73C6B371B,
 				8C6EFF6879E49AAC6B23234C,
+				76AE7C16037A232A09F76BFD,
 				936C776031DFECEB76DAEDCC,
 				F2AD2CFEFF755F80CA3842F5,
 				E81D7C85087BD1788B1D7F7B,
@@ -280,6 +288,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FF14CC085C7D426004D03731,
+				57F34F70AD41E8D99D74C63F,
 				166EC4A7D6987DDF6C57B44E,
 				D0D212304CE48416E3802CCC,
 				77E7F2BA0F47FABB451626F3,
@@ -290,6 +299,7 @@
 				548639EF70D23303F0DD4B43,
 				20DC496639FB3ECA2522D104,
 				2EDF82CCB3A19D8E21FB5F9B,
+				7DC2BF6843E64D191B5D4F25,
 				C0C2D6478B16508373392DEE,
 				EAF9E26DFE83A597B270224E,
 				496972B9A46B9403F9DE6D1E,
@@ -414,6 +424,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(TRUESBL_APP_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -436,6 +447,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(TRUESBL_APP_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;

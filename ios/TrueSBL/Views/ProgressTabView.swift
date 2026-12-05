@@ -218,10 +218,8 @@ struct BodyWeightSection: View {
                     Button("Save") {
                         guard let v = value, v > 0 else { return }
                         let kg = Logic.fromDisplayWeight(v, store.unit)
-                        store.state.weights.append(BodyWeight(t: Date(), kg: kg))
-                        store.state.settings.bodyKg = kg
+                        store.logBodyWeight(kg)
                         value = nil
-                        store.say("Weight logged.")
                     }
                     .buttonStyle(PrimaryButtonStyle())
                 }

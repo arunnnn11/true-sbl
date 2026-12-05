@@ -10,6 +10,10 @@
 	<string>True SBL uses the camera to photograph or film your meal for the AI food scan.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Recording a food video with the camera also records sound. True SBL only uses the video frames.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>True SBL reads your workouts, steps, active energy, heart rate and body weight from Apple Health so you do not have to log them twice.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>True SBL saves your lifting sessions, cardio and weigh-ins to Apple Health so they count in Fitness.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>True SBL reads the meal photos and videos you pick for the AI food scan.</string>
 	<key>UILaunchScreen</key>

@@ -260,6 +260,10 @@ final class AppStore: ObservableObject {
         Notifier.cancelRest()
         LiveActivityManager.shared.end()
         saveNow()
+        if state.settings.healthEnabled && state.settings.healthWrite {
+            let kg = state.settings.bodyKg
+            Task { await HealthSync.shared.saveLifting(saved, bodyKg: kg) }
+        }
         return Summary(workout: saved, prs: prs, benchBefore: before)
     }
     func discardWorkout() {
@@ -338,9 +342,18 @@ final class AppStore: ObservableObject {
                            kcal: Logic.cardioCalories(c.type, sec: sec, km: 0, bodyKg: settings.bodyKg))
     }
     func saveCardio(_ e: CardioEntry, fromLive: Bool) {
+        let isNew = !state.cardio.contains { $0.id == e.id }
         if let i = state.cardio.firstIndex(where: { $0.id == e.id }) { state.cardio[i] = e } else { state.cardio.append(e) }
+        if isNew && state.settings.healthEnabled && state.settings.healthWrite { Task { await HealthSync.shared.saveCardio(e) } }
         if fromLive { state.cardioActive = nil }
         say("Cardio logged. Heart maxxing.")
+    }
+
+    func logBodyWeight(_ kg: Double) {
+        state.weights.append(BodyWeight(t: Date(), kg: kg))
+        state.settings.bodyKg = kg
+        if state.settings.healthEnabled && state.settings.healthWrite { Task { await HealthSync.shared.saveBodyMass(kg, at: Date()) } }
+        say("Weight logged.")
     }
 
     // MARK: food

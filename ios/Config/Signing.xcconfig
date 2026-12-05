@@ -6,3 +6,8 @@ APP_BUNDLE_ID = com.arunnnn11.truesbl
 // Optional: your Team ID. You can also leave this empty and pick your team in Xcode under
 // Signing & Capabilities for BOTH targets (TrueSBL and TrueSBLWidgetsExtension).
 DEVELOPMENT_TEAM =
+
+// Apple Health link (HealthKit). Turned off by default because HealthKit needs the paid
+// Apple Developer Program ($99/year); a free Apple ID cannot sign an app that uses it.
+// With a paid account, remove the two slashes from the next line, then build again.
+// TRUESBL_APP_ENTITLEMENTS = TrueSBL/TrueSBL-Health.entitlements

@@ -10,6 +10,8 @@ check button that ticks the set and starts your rest timer without unlocking the
 - Bench rank ladder (Sub5, LTN, MTN, HTN, Chadlite, Chad, Gigachad, True Adam) plus a tier for every lift, with heavy bench references
 - AI food scan from photos or a video, tuned for Indian food, on the Claude API (`claude-opus-5-5`)
 - Body weight log, charts, macro targets from your profile
+- Apple Health / Fitness link: imports workouts, steps, energy, heart rate and weight; saves your sessions back
+- Two dark themes, Monochrome and Navy & Ice
 - Offline-first: everything is stored on the phone. Export and import a JSON backup in Settings.
 
 Needs iOS 17 or later (interactive Live Activity buttons arrived in iOS 17) and a Mac with Xcode 16 or later.
@@ -46,6 +48,7 @@ You need a Mac. Apple only lets you put your own apps on an iPhone through Xcode
 | How long the app keeps opening | **7 days**, then it stops launching until you press Run in Xcode again (your data stays) | 1 year per build |
 | Live Activity, lock-screen check button, Dynamic Island | Yes | Yes |
 | Rest-over notifications | Yes | Yes |
+| Apple Health / Fitness link | No | Yes |
 | Number of devices | 3 | 100 |
 | TestFlight / share with friends / App Store | No | Yes |
 
@@ -62,6 +65,23 @@ your workouts live on the phone, not in the build. Export a backup in Settings n
 
 If no card shows: iOS Settings > True SBL > Live Activities must be on, and in True SBL Settings,
 "Lock-screen workout card" must be on.
+
+## Apple Health and Fitness
+
+On first launch True SBL offers to link Apple Health (also in Settings > Apple Health & Fitness). Once linked,
+every time you open the app it:
+
+- pulls Apple Watch / Fitness workouts into your cardio log (runs, walks, rides, swims, HIIT, sports) with time,
+  distance, calories and heart rate. Strength workouts from other apps are skipped so nothing is double counted.
+- pulls body-weight readings (smart scales) and keeps your body weight current
+- shows today's steps, active energy, exercise minutes and heart rate on Home
+- saves your finished True SBL lifting sessions, cardio and weigh-ins to Health, so they count toward your rings
+  (switch this off with "Save True SBL sessions to Health")
+
+**HealthKit needs the paid Apple Developer Program** ($99/year). A free Apple ID's Personal Team cannot sign an
+app with the HealthKit capability, so it is off in the default build and the app works fine without it.
+With a paid account, open `ios/Config/Signing.xcconfig`, remove the `//` in front of
+`TRUESBL_APP_ENTITLEMENTS = TrueSBL/TrueSBL-Health.entitlements`, and press Run again.
 
 ## AI food scan
 

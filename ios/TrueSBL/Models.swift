@@ -123,6 +123,8 @@ struct CardioEntry: Codable, Identifiable, Hashable {
     var kcalAuto: Bool = true
     var hr: Int? = nil
     var notes: String = ""
+    /// Set when the session was imported from Apple Health.
+    var healthId: String? = nil
 }
 
 struct CardioActive: Codable, Hashable {
@@ -173,6 +175,7 @@ struct BodyWeight: Codable, Identifiable, Hashable {
     var id: String = Logic.uid()
     var t: Date
     var kg: Double
+    var healthId: String? = nil
 }
 
 // MARK: settings + state
@@ -202,6 +205,9 @@ struct Settings: Codable, Hashable {
     var sblOnly = false
     var liveActivity = true
     var restAlerts = true
+    var healthEnabled = false
+    var healthWrite = true
+    var healthLastSync: Date? = nil
     var targets = Targets()
     var profile = Profile()
 
@@ -218,6 +224,9 @@ struct Settings: Codable, Hashable {
         sblOnly = (try? c.decode(Bool.self, forKey: .sblOnly)) ?? d.sblOnly
         liveActivity = (try? c.decode(Bool.self, forKey: .liveActivity)) ?? d.liveActivity
         restAlerts = (try? c.decode(Bool.self, forKey: .restAlerts)) ?? d.restAlerts
+        healthEnabled = (try? c.decode(Bool.self, forKey: .healthEnabled)) ?? d.healthEnabled
+        healthWrite = (try? c.decode(Bool.self, forKey: .healthWrite)) ?? d.healthWrite
+        healthLastSync = try? c.decodeIfPresent(Date.self, forKey: .healthLastSync)
         targets = (try? c.decode(Targets.self, forKey: .targets)) ?? d.targets
         profile = (try? c.decode(Profile.self, forKey: .profile)) ?? d.profile
     }

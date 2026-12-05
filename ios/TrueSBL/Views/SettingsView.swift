@@ -64,6 +64,7 @@ struct SettingsView: View {
                     macro("Carbs", \.carbs, "g")
                     macro("Fat", \.fat, "g")
                 }
+                HealthSettingsSection()
                 Section {
                     HStack {
                         Group {
