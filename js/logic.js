@@ -411,14 +411,16 @@
   // ---- slang / ranks ----
   // ---- bench press ranks (plate milestones: 20 kg plates / 45 lb plates) ----
   const BENCH_IDS = ['barbell-bench', 'paused-bench'];
+  // PSL-style tiers, ranked purely on bench e1RM, pinned to plate milestones.
   const BENCH_RANKS = [
-    { kg: 0, lb: 0, name: 'NPC', line: 'No bench logged yet. The first question in every gym is "what do you bench?"' },
-    { kg: 40, lb: 95, name: 'Bar Bender', line: 'The bar is moving. Every bench god started here.' },
-    { kg: 60, lb: 135, name: 'Plate Club', line: 'One plate a side. You are officially a bencher.' },
-    { kg: 80, lb: 185, name: 'Chadlite', line: 'Chest is filling the shirt. The bench queue is noticing.' },
-    { kg: 100, lb: 225, name: 'Chad', line: 'Two plates. You mog the whole bench queue.' },
+    { kg: 0, lb: 0, name: 'Sub5', line: 'No bench logged yet (or under the bar plus a bit). Everyone asks "what do you bench?" Time to have an answer.' },
+    { kg: 40, lb: 95, name: 'LTN', line: 'Low tier normie. The bar is moving. Every bench god started here.' },
+    { kg: 60, lb: 135, name: 'MTN', line: 'Mid tier normie. One plate a side. You are officially a bencher.' },
+    { kg: 80, lb: 185, name: 'HTN', line: 'High tier normie. Chest is filling the shirt and the bench queue is noticing.' },
+    { kg: 100, lb: 225, name: 'Chadlite', line: 'Two plates. Chadlite bench. You are mogging most of the gym.' },
+    { kg: 120, lb: 275, name: 'Chad', line: 'Two and a half plates. Full Chad. People ask you for a spot, not the other way round.' },
     { kg: 140, lb: 315, name: 'Gigachad', line: 'Three plates. The gym goes quiet when you unrack.' },
-    { kg: 180, lb: 405, name: 'Ascended', line: 'Four plates. Final form. Bench god status.' }
+    { kg: 180, lb: 405, name: 'True Adam', line: 'Four plates. Peak of the PSL scale. Bench god status, nothing left to ascend to.' }
   ];
   // Best bench estimated 1RM from work sets of 12 reps or fewer (higher reps overestimate).
   function benchBest(workouts) {

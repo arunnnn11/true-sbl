@@ -204,7 +204,7 @@
   }
   function benchLede(b) {
     const bw = S().settings.bodyKg;
-    if (!b.best.e1rm) return 'Rank: <b>NPC</b>. No bench logged yet. Log a Barbell Bench Press set (12 reps or fewer) to get ranked. First question in any gym: what do you bench?';
+    if (!b.best.e1rm) return 'Rank: <b>Sub5</b>. No bench logged yet. Log a Barbell Bench Press set (12 reps or fewer) to get ranked. First question in any gym: what do you bench?';
     return 'Rank: <b>' + esc(b.rank.name) + '</b>. ' + esc(b.rank.line) + ' Bench ' + esc(wDisp(b.best.e1rm)) + ' ' + esc(unit()) + ' e1RM (' + T.fmtNum(b.best.e1rm / bw, 2) + 'x body weight).' +
       (b.rank.next ? ' ' + esc(T.fmtNum(b.rank.toNext, 1)) + ' ' + esc(unit()) + ' more to ' + esc(b.rank.next) + ' at ' + b.rank.nextAt + ' ' + esc(unit()) + '.' : '');
   }
@@ -1471,7 +1471,7 @@
       const ok = await confirmBox('Reset everything?', 'Deletes all workouts, cardio, food logs, routines and settings. Export first if you want a backup.', 'Delete everything', true);
       if (!ok) return;
       store.replaceAll(window.TSL_STORE.defaults());
-      toast('Fresh start. NPC arc begins again. Go bench.'); go('home');
+      toast('Fresh start. Sub5 arc begins again. Go bench.'); go('home');
     }
   };
   function captureRoutineName() {

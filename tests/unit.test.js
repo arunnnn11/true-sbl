@@ -162,18 +162,20 @@ test('AI reply parsing is tolerant and safe', () => {
 });
 
 test('ranks come from best bench press e1RM on plate milestones', () => {
-  assert.equal(T.benchRank(0, 'kg').name, 'NPC');
-  assert.equal(T.benchRank(39.9, 'kg').name, 'NPC');
-  assert.equal(T.benchRank(40, 'kg').name, 'Bar Bender');
-  assert.equal(T.benchRank(60, 'kg').name, 'Plate Club');
-  assert.equal(T.benchRank(100, 'kg').name, 'Chad');
+  assert.equal(T.benchRank(0, 'kg').name, 'Sub5');
+  assert.equal(T.benchRank(39.9, 'kg').name, 'Sub5');
+  assert.equal(T.benchRank(40, 'kg').name, 'LTN');
+  assert.equal(T.benchRank(60, 'kg').name, 'MTN');
+  assert.equal(T.benchRank(100, 'kg').name, 'Chadlite');
+  assert.equal(T.benchRank(120, 'kg').name, 'Chad');
+  assert.equal(T.benchRank(180, 'kg').name, 'True Adam');
   assert.equal(T.benchRank(140, 'kg').name, 'Gigachad');
-  assert.equal(T.benchRank(200, 'kg').name, 'Ascended');
+  assert.equal(T.benchRank(200, 'kg').name, 'True Adam');
   assert.equal(T.benchRank(200, 'kg').next, null);
   const r = T.benchRank(92.5, 'kg');
-  assert.equal(r.name, 'Chadlite'); assert.equal(r.next, 'Chad'); assert.equal(r.toNext, 7.5); assert.equal(r.nextAt, 100);
-  assert.equal(T.benchRank(225 * T.KG_PER_LB, 'lb').name, 'Chad', '225 lb = two 45 lb plates');
-  assert.equal(T.benchRank(100, 'lb').name, 'Chadlite', '100 kg = 220.5 lb, under 225');
+  assert.equal(r.name, 'HTN'); assert.equal(r.next, 'Chadlite'); assert.equal(r.toNext, 7.5); assert.equal(r.nextAt, 100);
+  assert.equal(T.benchRank(225 * T.KG_PER_LB, 'lb').name, 'Chadlite', '225 lb = two 45 lb plates');
+  assert.equal(T.benchRank(100, 'lb').name, 'HTN', '100 kg = 220.5 lb, under 225');
   assert.equal(T.benchRank(102, 'lb').toNext, 0.1);
   const ws = [
     { startedAt: 1, exercises: [{ exId: 'barbell-bench', sets: [{ weight: 80, reps: 5, done: true }, { weight: 40, reps: 20, done: true }, { weight: 120, reps: 1, done: false }, { weight: 90, reps: 1, type: 'warmup', done: true }] }] },
