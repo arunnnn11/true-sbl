@@ -50,7 +50,9 @@
     right: '<path d="M9 6l6 6-6 6"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-    flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>'
+    flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+    clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+    dots: '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>'
   };
   const icon = (n) => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || '') + '</svg>';
 
@@ -329,48 +331,80 @@
     go('lift');
   }
 
+  function wkStats(a) {
+    let vol = 0, sets = 0;
+    a.exercises.forEach((ex) => { T.workSets(ex).forEach((st) => { vol += T.num(st.weight) * T.num(st.reps); sets++; }); });
+    return { vol, sets };
+  }
+  function fmtLive(ms) {
+    const t = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+    if (h) return h + 'h ' + String(m).padStart(2, '0') + 'min';
+    return (m ? m + 'min ' : '') + sec + 's';
+  }
+  function restLabel(sec) {
+    sec = T.num(sec);
+    if (!sec) return 'OFF';
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  }
   function renderActive() {
     const a = S().active;
     const paused = T.isPaused(a.clock);
+    const st = wkStats(a);
     let html = '<div class="wk-head' + (paused ? ' paused' : '') + '">' +
-      '<input class="wk-name" type="text" value="' + esc(a.name) + '" data-wk="name" aria-label="Workout name">' +
-      '<div class="row between"><span class="wk-clock" data-clock="workout">0:00</span><div class="row">' +
-      (paused ? '<button class="btn steel" data-act="resume-workout">' + icon('play') + 'Resume</button>' : '<button class="btn" data-act="pause-workout">' + icon('pause') + 'Pause</button>') +
-      '<button class="btn primary" data-act="finish-workout">' + icon('flag') + 'Finish</button></div></div>' +
+      '<div class="wk-bar"><button class="icon-btn round" data-act="wk-collapse" aria-label="Minimise workout">' + icon('down') + '</button>' +
+      '<span class="wk-title">Log Workout</span>' +
+      (paused ? '<button class="icon-btn round accent" data-act="resume-workout" aria-label="Resume workout">' + icon('play') + '</button>' : '<button class="icon-btn round" data-act="pause-workout" aria-label="Pause workout">' + icon('pause') + '</button>') +
+      '<button class="icon-btn round" data-act="rest-menu" aria-label="Rest timer">' + icon('clock') + '</button>' +
+      '<button class="btn primary pill" data-act="finish-workout">Finish</button></div>' +
+      '<div class="wk-stats"><div><span>Duration</span><b class="accent-ink" data-clock="workout">0s</b></div><div><span>Volume</span><b data-wk="vol">' + esc(volLabel(st.vol)) + '</b></div><div><span>Sets</span><b data-wk="sets">' + st.sets + '</b></div></div>' +
       (paused ? '<div class="paused-note">' + icon('pause') + 'Paused. Timer and rest are frozen. Aura preserved.</div>' : '') +
       (a.rest ? '<div class="rest"><span>Rest</span><span class="num" data-clock="rest">0:00</span><button class="btn sm" data-act="rest-adj" data-d="-15">-15s</button><button class="btn sm" data-act="rest-adj" data-d="15">+15s</button><button class="btn sm" data-act="rest-skip">Skip</button></div>' : '') +
       '</div>';
+    html += '<input class="wk-name" type="text" value="' + esc(a.name) + '" data-wk="name" aria-label="Workout name">';
     if (!a.exercises.length) html += '<div class="card empty"><b>Empty session</b>Add your first exercise. SBL picks are marked.</div>';
     a.exercises.forEach((ex, i) => { html += exerciseCard(ex, i, a.exercises.length); });
-    html += '<button class="btn block" style="margin-top:14px" data-act="open-picker" data-mode="active">' + icon('plus') + 'Add exercise</button>';
-    html += '<button class="btn danger block" style="margin-top:10px" data-act="discard-workout">' + icon('trash') + 'Discard workout</button>';
+    html += '<button class="btn primary block tall" style="margin-top:18px" data-act="open-picker" data-mode="active">' + icon('plus') + 'Add Exercise</button>';
+    html += '<div class="grid2" style="margin-top:10px"><button class="btn block tall" data-act="open-settings">' + icon('gear') + 'Settings</button><button class="btn danger block tall" data-act="discard-workout">Discard Workout</button></div>';
     return html;
   }
   function exerciseCard(ex, i, n) {
     const e = exById(ex.exId);
-    let html = '<section class="card ex-card" data-ex="' + esc(ex.uid) + '"><div class="ex-top"><div class="grow"><h3>' + esc(e.name) + '</h3>' +
-      '<div class="row" style="gap:6px;margin-top:4px">' + (e.sbl ? '<span class="badge">SBL</span>' : '') + '<span class="badge steel">' + esc(e.muscle) + '</span>' + (ex.target ? '<span class="tiny muted">Target ' + esc(ex.target) + ' reps</span>' : '') + '</div></div>' +
-      '<button class="icon-btn" data-act="ex-up" data-i="' + i + '" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>' + icon('up') + '</button>' +
-      '<button class="icon-btn" data-act="ex-down" data-i="' + i + '" aria-label="Move down"' + (i === n - 1 ? ' disabled' : '') + '>' + icon('down') + '</button>' +
-      '<button class="icon-btn" data-act="ex-remove" data-i="' + i + '" aria-label="Remove exercise">' + icon('trash') + '</button></div>';
-    if (e.cue) html += '<p class="cue">' + esc(e.cue) + '</p>';
-    html += '<table class="sets"><thead><tr><th class="col-set">Set</th><th class="col-prev">Previous</th><th>' + esc(unit()) + '</th><th>Reps</th><th class="col-rir">RIR</th><th class="col-chk"><span class="hidden">Done</span></th><th class="col-del"></th></tr></thead><tbody>';
+    const ids = 'data-ex="' + esc(ex.uid) + '"';
+    let html = '<section class="ex-card ex-block" ' + ids + '><div class="ex-top"><span class="ex-avatar" aria-hidden="true">' + esc((e.name || '?').slice(0, 1)) + '</span>' +
+      '<div class="grow"><h3 class="ex-name">' + esc(e.name) + '</h3>' +
+      '<div class="row tiny muted" style="gap:6px">' + (e.sbl ? '<span class="badge">SBL</span>' : '') + '<span>' + esc(e.muscle) + '</span>' + (ex.target ? '<span>&middot; target ' + esc(ex.target) + ' reps</span>' : '') + '</div></div>' +
+      '<button class="icon-btn ghost-btn" data-act="ex-menu" data-i="' + i + '" aria-label="Exercise options">' + icon('dots') + '</button></div>' +
+      '<div class="row ex-chips"><button class="chip" data-act="ex-rest" ' + ids + '>' + icon('clock') + 'Rest: ' + restLabel(ex.restSec) + '</button>' +
+      '<button class="chip" data-act="ex-note" ' + ids + '>' + icon('edit') + 'Note</button></div>';
+    if (ex.showNote || ex.notes) html += '<input type="text" class="ex-note" placeholder="Seat height, grip, cues..." value="' + esc(ex.notes) + '" data-exn="' + esc(ex.uid) + '" aria-label="Exercise notes">';
+    html += '<table class="sets"><thead><tr><th class="col-set">SET</th><th class="col-prev">PREVIOUS</th><th>' + esc(unit().toUpperCase()) + '</th><th>REPS</th><th class="col-chk">' + icon('check') + '</th></tr></thead><tbody>';
     let workNo = 0;
     ex.sets.forEach((st, j) => {
       const warm = st.type === 'warmup';
       if (!warm) workNo++;
+      const sid = ids + ' data-set="' + esc(st.id) + '"';
+      const prev = T.previousSets(S().workouts, ex.exId);
+      const p = prev[j] || null;
       html += '<tr class="' + (st.done ? 'done' : '') + '" data-set="' + esc(st.id) + '">' +
-        '<td><button class="setno' + (warm ? ' warm' : '') + '" data-act="set-type" data-ex="' + esc(ex.uid) + '" data-set="' + esc(st.id) + '" aria-label="Set type, tap to toggle warm-up">' + (warm ? 'W' : workNo) + '</button></td>' +
+        '<td><button class="setno' + (warm ? ' warm' : '') + '" data-act="set-menu" ' + sid + ' aria-label="Set options">' + (warm ? 'W' : workNo) + (st.rir !== '' && st.rir != null ? '<small>@' + esc(st.rir) + '</small>' : '') + '</button></td>' +
         '<td class="prev">' + esc(prevText(ex.exId, j)) + '</td>' +
-        '<td><input type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="' + esc(st.weight === '' ? '' : wDisp(st.weight)) + '" data-sf="weight" data-ex="' + esc(ex.uid) + '" data-set="' + esc(st.id) + '" aria-label="Weight in ' + esc(unit()) + '"></td>' +
-        '<td><input type="number" inputmode="numeric" step="1" min="0" placeholder="' + esc(st.prevReps || String(ex.target || '').split('-')[0] || '') + '" value="' + esc(st.reps) + '" data-sf="reps" data-ex="' + esc(ex.uid) + '" data-set="' + esc(st.id) + '" aria-label="Reps"></td>' +
-        '<td><input type="number" inputmode="numeric" step="1" min="0" max="10" placeholder="-" value="' + esc(st.rir) + '" data-sf="rir" data-ex="' + esc(ex.uid) + '" data-set="' + esc(st.id) + '" aria-label="Reps in reserve"></td>' +
-        '<td><button class="chk" data-act="set-done" data-ex="' + esc(ex.uid) + '" data-set="' + esc(st.id) + '" aria-pressed="' + (st.done ? 'true' : 'false') + '" aria-label="Mark set done">' + icon('check') + '</button></td>' +
-        '<td><button class="del" data-act="set-del" data-ex="' + esc(ex.uid) + '" data-set="' + esc(st.id) + '" aria-label="Delete set">' + icon('x') + '</button></td></tr>';
+        '<td><input type="number" inputmode="decimal" step="any" min="0" placeholder="' + esc(p && p.weight ? wDisp(p.weight) : '0') + '" value="' + esc(st.weight === '' ? '' : wDisp(st.weight)) + '" data-sf="weight" ' + sid + ' aria-label="Weight in ' + esc(unit()) + '"></td>' +
+        '<td><input type="number" inputmode="numeric" step="1" min="0" placeholder="' + esc(st.prevReps || String(ex.target || '').split('-')[0] || '') + '" value="' + esc(st.reps) + '" data-sf="reps" ' + sid + ' aria-label="Reps"></td>' +
+        '<td><button class="chk" data-act="set-done" ' + sid + ' aria-pressed="' + (st.done ? 'true' : 'false') + '" aria-label="Mark set done">' + icon('check') + '</button></td></tr>';
     });
-    html += '</tbody></table><div class="row" style="margin-top:8px"><button class="btn sm" data-act="set-add" data-ex="' + esc(ex.uid) + '">' + icon('plus') + 'Add set</button>' +
-      '<input type="text" class="grow" style="min-height:36px" placeholder="Notes (seat height, grip...)" value="' + esc(ex.notes) + '" data-exn="' + esc(ex.uid) + '" aria-label="Exercise notes"></div></section>';
+    html += '</tbody></table><button class="btn block addset" data-act="set-add" ' + ids + '>' + icon('plus') + 'Add Set</button></section>';
     return html;
+  }
+  function updateWkStats() {
+    const a = S().active; if (!a) return;
+    const st = wkStats(a);
+    const v = $('[data-wk="vol"]'), n = $('[data-wk="sets"]');
+    if (v) v.textContent = volLabel(st.vol);
+    if (n) n.textContent = String(st.sets);
+  }
+  function sheet(title, items) {
+    openModal(head(title) + '<div class="sheet">' + items.map((it) => it.html || ('<button class="btn block sheet-btn' + (it.danger ? ' danger' : '') + (it.on ? ' on' : '') + '" ' + it.attrs + '>' + (it.icon ? icon(it.icon) : '') + esc(it.label) + '</button>')).join('') + '</div>', { label: title, noFocus: true });
   }
   function prevText(exId, j) {
     const p = T.previousSets(S().workouts, exId)[j];
@@ -978,8 +1012,8 @@
     const now = Date.now();
     const s = S();
     if (s.active) {
-      const t = T.fmtClock(T.elapsedMs(s.active.clock, now));
-      $$('[data-clock="workout"]').forEach((el) => { if (el.textContent !== t) el.textContent = t; });
+      const ms = T.elapsedMs(s.active.clock, now);
+      $$('[data-clock="workout"]').forEach((el) => { const t = el.closest('.wk-stats') ? fmtLive(ms) : T.fmtClock(ms); if (el.textContent !== t) el.textContent = t; });
       if (s.active.rest) {
         const left = T.restLeftMs(s.active.rest, now);
         $$('[data-clock="rest"]').forEach((el) => { el.textContent = T.fmtClock(left + 999); });
@@ -1002,12 +1036,7 @@
     if (!headEl || !S().active) return;
     const tmp = document.createElement('div');
     tmp.innerHTML = renderActive();
-    const fresh = $('.wk-head', tmp);
-    const nameInput = $('[data-wk="name"]', headEl);
-    const focused = document.activeElement === nameInput;
-    if (focused) { $('[data-wk="name"]', fresh).replaceWith(nameInput); }
-    headEl.replaceWith(fresh);
-    if (focused) nameInput.focus();
+    headEl.replaceWith($('.wk-head', tmp));
     tick();
   }
   function refreshExercise(exUid) {
@@ -1018,6 +1047,7 @@
     const tmp = document.createElement('div');
     tmp.innerHTML = exerciseCard(a.exercises[i], i, a.exercises.length);
     card.replaceWith(tmp.firstChild);
+    updateWkStats();
   }
 
   // ---------- events ----------
@@ -1043,7 +1073,7 @@
       });
       tick();
     },
-    'rest-skip': () => { store.commit((s) => { if (s.active) s.active.rest = null; }); refreshActiveHead(); },
+    'rest-skip': () => { if (modalOpen()) closeModal(); store.commit((s) => { if (s.active) s.active.rest = null; }); refreshActiveHead(); },
     'set-done': (el) => {
       const { ex, st } = findSet(el.dataset.ex, el.dataset.set); if (!st) return;
       if (!st.done) {
@@ -1065,6 +1095,7 @@
       }
     },
     'set-type': (el) => {
+      if (modalOpen()) closeModal();
       const { ex, st } = findSet(el.dataset.ex, el.dataset.set); if (!st) return;
       store.commit(() => { st.type = st.type === 'warmup' ? 'normal' : 'warmup'; });
       refreshExercise(ex.uid);
@@ -1076,13 +1107,60 @@
       refreshExercise(ex.uid);
     },
     'set-del': (el) => {
+      if (modalOpen()) closeModal();
       const { ex, st } = findSet(el.dataset.ex, el.dataset.set); if (!st) return;
       store.commit(() => { ex.sets = ex.sets.filter((x) => x.id !== st.id); });
       refreshExercise(ex.uid);
     },
-    'ex-up': (el) => moveEx(+el.dataset.i, -1),
-    'ex-down': (el) => moveEx(+el.dataset.i, 1),
+    'wk-collapse': () => go('home'),
+    'ex-menu': (el) => {
+      const i = +el.dataset.i; const a = S().active; const ex = a && a.exercises[i]; if (!ex) return;
+      const e = exById(ex.exId);
+      sheet(e.name, [
+        { html: e.cue ? '<p class="small muted">' + esc(e.cue) + '</p>' : '' },
+        { label: 'Move up', icon: 'up', attrs: 'data-act="ex-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') },
+        { label: 'Move down', icon: 'down', attrs: 'data-act="ex-down" data-i="' + i + '"' + (i === a.exercises.length - 1 ? ' disabled' : '') },
+        { label: 'Remove exercise', icon: 'trash', danger: true, attrs: 'data-act="ex-remove" data-i="' + i + '"' }
+      ]);
+    },
+    'ex-rest': (el) => {
+      const ex = S().active.exercises.find((x) => x.uid === el.dataset.ex); if (!ex) return;
+      sheet('Rest timer', [0, 30, 60, 90, 120, 150, 180, 240, 300].map((v) => ({ label: v ? restLabel(v) : 'Off', on: T.num(ex.restSec) === v, attrs: 'data-act="ex-rest-set" data-ex="' + esc(ex.uid) + '" data-v="' + v + '"' })));
+    },
+    'ex-rest-set': (el) => {
+      const ex = S().active.exercises.find((x) => x.uid === el.dataset.ex); if (!ex) return;
+      store.commit(() => { ex.restSec = +el.dataset.v; });
+      closeModal(); refreshExercise(ex.uid);
+    },
+    'ex-note': (el) => {
+      const ex = S().active.exercises.find((x) => x.uid === el.dataset.ex); if (!ex) return;
+      ex.showNote = ex.notes ? true : !ex.showNote;
+      refreshExercise(ex.uid);
+      const inp = $('[data-exn="' + CSS.escape(ex.uid) + '"]'); if (inp) inp.focus();
+    },
+    'set-menu': (el) => {
+      const { ex, st } = findSet(el.dataset.ex, el.dataset.set); if (!st) return;
+      const ids = 'data-ex="' + esc(ex.uid) + '" data-set="' + esc(st.id) + '"';
+      sheet('Set options', [
+        { label: st.type === 'warmup' ? 'Make it a working set' : 'Mark as warm-up', icon: 'flag', attrs: 'data-act="set-type" ' + ids },
+        { html: '<p class="small muted" style="margin:10px 0 6px">Reps in reserve (how many more you could do)</p><div class="seg" role="group" aria-label="Reps in reserve">' + ['', 0, 1, 2, 3, 4].map((v) => '<button data-act="set-rir" ' + ids + ' data-v="' + v + '" aria-pressed="' + (String(st.rir) === String(v)) + '">' + (v === '' ? '-' : v) + '</button>').join('') + '</div>' },
+        { label: 'Delete set', icon: 'trash', danger: true, attrs: 'data-act="set-del" ' + ids }
+      ]);
+    },
+    'set-rir': (el) => {
+      const { ex, st } = findSet(el.dataset.ex, el.dataset.set); if (!st) return;
+      store.commit(() => { st.rir = el.dataset.v === '' ? '' : +el.dataset.v; });
+      closeModal(); refreshExercise(ex.uid);
+    },
+    'rest-menu': () => {
+      const a = S().active;
+      sheet('Rest timer', (a.rest ? [{ label: 'Stop rest timer', icon: 'x', attrs: 'data-act="rest-skip"' }] : []).concat([60, 90, 120, 180, 240].map((v) => ({ label: 'Start ' + restLabel(v), icon: 'clock', attrs: 'data-act="rest-start" data-v="' + v + '"' }))));
+    },
+    'rest-start': (el) => { closeModal(); startRest(+el.dataset.v); refreshActiveHead(); },
+    'ex-up': (el) => { if (modalOpen()) closeModal(); moveEx(+el.dataset.i, -1); },
+    'ex-down': (el) => { if (modalOpen()) closeModal(); moveEx(+el.dataset.i, 1); },
     'ex-remove': async (el) => {
+      if (modalOpen()) closeModal();
       const i = +el.dataset.i; const ex = S().active.exercises[i]; if (!ex) return;
       if (T.doneSets(ex).length) {
         const ok = await confirmBox('Remove exercise?', 'This exercise has completed sets. Remove it anyway?', 'Remove', true);
@@ -1382,6 +1460,7 @@
         else if (el.dataset.sf === 'reps') st.reps = v === '' ? '' : Math.max(0, Math.round(T.num(v)));
         else st.rir = v === '' ? '' : T.clamp(Math.round(T.num(v)), 0, 10);
       });
+      if (st.done) updateWkStats();
       return;
     }
     if (el.dataset.wk === 'name') { store.commit((s) => { s.active.name = el.value.slice(0, 80); }); return; }

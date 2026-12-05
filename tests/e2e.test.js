@@ -121,32 +121,36 @@ test('full workout: log sets, rest timer, pause freezes timer, survives reload, 
   await page.waitForTimeout(1100);
   await page.click('[data-act="pause-workout"]');
   await page.waitForSelector('.paused-note');
-  const c1 = await text(page, '.wk-clock');
+  const c1 = await text(page, '.wk-stats [data-clock="workout"]');
   const r1 = await text(page, '[data-clock="rest"]');
   await page.waitForTimeout(2200);
-  assert.equal(await text(page, '.wk-clock'), c1, 'workout clock frozen while paused');
+  assert.equal(await text(page, '.wk-stats [data-clock="workout"]'), c1, 'workout clock frozen while paused');
   assert.equal(await text(page, '[data-clock="rest"]'), r1, 'rest timer frozen while paused');
   // reload while paused keeps state
   await page.reload();
   await page.waitForSelector('.paused-note');
-  assert.equal(await text(page, '.wk-clock'), c1);
+  assert.equal(await text(page, '.wk-stats [data-clock="workout"]'), c1);
   assert.equal(await page.locator('.ex-card').first().locator('tr.done').count(), 1);
   assert.equal(await page.locator('.ex-card').first().locator('input[data-sf="weight"]').first().inputValue(), '60');
   // resume, clock moves again
   await page.click('[data-act="resume-workout"]');
   await page.waitForTimeout(2200);
-  assert.notEqual(await text(page, '.wk-clock'), c1);
+  assert.notEqual(await text(page, '.wk-stats [data-clock="workout"]'), c1);
   // skip rest, add set, toggle warm-up, delete a set
   await page.click('[data-act="rest-skip"]');
   assert.equal(await page.locator('.rest').count(), 0);
   const card0 = page.locator('.ex-card').first();
   await card0.locator('[data-act="set-add"]').click();
   assert.equal(await card0.locator('tbody tr').count(), 4);
-  await card0.locator('[data-act="set-type"]').first().click();
+  await card0.locator('.setno').first().click();
+  await page.click('.modal [data-act="set-type"]');
+  await page.waitForSelector('.modal-wrap', { state: 'detached' });
   assert.equal(await card0.locator('.setno').first().innerText(), 'W');
   assert.equal(await card0.locator('.setno').nth(1).innerText(), '1', 'work set numbering skips warm-ups');
-  await card0.locator('[data-act="set-type"]').first().click();
-  await card0.locator('[data-act="set-del"]').last().click();
+  await card0.locator('.setno').first().click();
+  await page.click('.modal [data-act="set-type"]');
+  await card0.locator('.setno').last().click();
+  await page.click('.modal [data-act="set-del"]');
   assert.equal(await card0.locator('tbody tr').count(), 3);
   // add an exercise via picker with search + SBL filter
   await page.click('[data-act="open-picker"][data-mode="active"]');
@@ -157,15 +161,29 @@ test('full workout: log sets, rest timer, pause freezes timer, survives reload, 
   assert.equal(await page.locator('.ex-card').count(), 7);
   assert.match(await page.locator('.ex-card').last().locator('h3').innerText(), /Neck Extension/);
   // move last exercise up
-  await page.locator('.ex-card').last().locator('[data-act="ex-up"]').click();
+  await page.locator('.ex-card').last().locator('[data-act="ex-menu"]').click();
+  await page.click('.modal [data-act="ex-up"]');
   assert.match(await page.locator('.ex-card').nth(5).locator('h3').innerText(), /Neck Extension/);
   // remove it
-  await page.locator('.ex-card').nth(5).locator('[data-act="ex-remove"]').click();
+  await page.locator('.ex-card').nth(5).locator('[data-act="ex-menu"]').click();
+  await page.click('.modal [data-act="ex-remove"]');
   assert.equal(await page.locator('.ex-card').count(), 6);
   // second set of first exercise: weight is prefilled? (no history yet) fill and tick
   await card0.locator('input[data-sf="weight"]').nth(1).fill('62.5');
   await card0.locator('input[data-sf="reps"]').nth(1).fill('6');
-  await card0.locator('input[data-sf="rir"]').nth(1).fill('1');
+  await card0.locator('.setno').nth(1).click();
+  await page.click('.modal [data-act="set-rir"][data-v="1"]');
+  assert.match(await card0.locator('.setno').nth(1).innerText(), /@1/);
+  // rest chip, note chip, live stats in the header
+  await card0.locator('[data-act="ex-rest"]').click();
+  await page.click('.modal [data-act="ex-rest-set"][data-v="120"]');
+  assert.match(await card0.locator('[data-act="ex-rest"]').innerText(), /Rest: 2:00/);
+  assert.equal(await card0.locator('input.ex-note').count(), 0);
+  await card0.locator('[data-act="ex-note"]').click();
+  await card0.locator('input.ex-note').fill('seat 4');
+  await card0.locator('[data-act="ex-note"]').click();
+  assert.equal(await card0.locator('input.ex-note').count(), 1, 'note with text stays visible');
+  assert.equal(await text(page, '[data-wk="sets"]'), '1');
   await card0.locator('[data-act="set-done"]').nth(1).click();
   // finish: confirm unfinished sets
   await page.click('[data-act="finish-workout"]');
@@ -521,7 +539,7 @@ test('settings: lb units convert everywhere, target calculator, import/export, r
   await page.click('[data-act="set-unit"][data-v="lb"]');
   await page.click('.modal [data-act="close-modal"]');
   assert.equal(await page.locator('.ex-card').first().locator('input[data-sf="weight"]').first().inputValue(), '220.5');
-  assert.match(await text(page, '.sets thead'), /lb/);
+  assert.match(await text(page, '.sets thead'), /lb/i);
   // calculator
   await page.click('#settings-btn');
   await page.click('summary:has-text("Calculate")');
