@@ -299,3 +299,29 @@ test('every exercise has its own rank ladder', () => {
   assert.equal(T.rankModel({ id: 'c-x', equip: 'Cable' }).scale, 0.45);
   assert.equal(T.rankModel({ id: 'c-y', equip: 'Bodyweight' }).type, 'reps');
 });
+
+test('profile and monthly report helpers', () => {
+  const t = (y, m, d) => new Date(y, m, d, 18).getTime();
+  const W = (ts, sets, ex, dur) => ({ id: 'w' + ts, startedAt: ts, durationSec: dur || 3600, exercises: [{ exId: ex || 'barbell-bench', sets }] });
+  const s1 = [{ weight: 60, reps: 5, done: true }, { weight: 60, reps: 5, done: true }];
+  const ws = [
+    W(t(2026, 10, 3), s1), W(t(2026, 10, 10), [{ weight: 70, reps: 5, done: true }]),
+    W(t(2026, 10, 17), s1, 'leg-press', 1800), W(t(2026, 11, 1), [{ weight: 75, reps: 3, done: true }]), W(t(2026, 11, 2), s1, 'lat-pulldown')
+  ];
+  const nov = T.monthSummary(ws, 2026, 10);
+  assert.equal(nov.workouts, 3); assert.equal(nov.sets, 5); assert.equal(nov.durationSec, 9000); assert.equal(nov.volume, 600 + 350 + 600); assert.equal(nov.reps, 25);
+  const ser = T.monthlySeries(ws, 'workouts', 2026, 11, 12);
+  assert.equal(ser.length, 12); assert.equal(ser[11].value, 2); assert.equal(ser[10].value, 3); assert.equal(ser[0].m, 0);
+  const mus = T.setsPerMuscle(ws, (id) => D.EXERCISES.find((e) => e.id === id).muscle, 0, Infinity);
+  assert.deepEqual(mus[0], { muscle: 'Chest', sets: 4 });
+  const top = T.topExercises(ws, 0, Infinity);
+  assert.deepEqual(top[0], { exId: 'barbell-bench', times: 3 });
+  const prs = T.monthPRs(ws, 2026, 10);
+  assert.ok(prs.some((p) => p.kind === 'weight' && p.value === 70));
+  assert.equal(T.monthPRs(ws, 2026, 11).filter((p) => p.kind === 'weight').length, 1);
+  assert.deepEqual(T.trainingDays(ws, 2026, 10), [3, 10, 17]);
+  assert.equal(T.weekStreak(ws, t(2026, 11, 3)), 1);
+  assert.equal(T.weekStreak([W(t(2026, 10, 24), s1), W(t(2026, 11, 1), s1)], t(2026, 11, 3)), 2);
+  assert.equal(T.weekStreak([W(t(2026, 10, 24), s1)], t(2026, 11, 3)), 1, 'nothing yet this week: count from last week');
+  assert.equal(T.pctChange(150, 100), 50); assert.equal(T.pctChange(5, 0), null);
+});
